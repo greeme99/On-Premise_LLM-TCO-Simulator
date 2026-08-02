@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Local LLM 도입 계산기 v2</title>
+<style>
+:root{--canvas:#f1f5f9;--surface:#fff;--text:#17202a;--muted:#5f6b7a;--border:#cbd5e1;--primary:#2563eb;--primary-hover:#1d4ed8;--soft:#e0f2fe;--success:#12733e;--warning:#8a5300;--danger:#c9342f;--shadow:0 1px 3px rgba(23,32,42,.08);color-scheme:light}
+:root[data-theme="dark"]{--canvas:#0b1329;--surface:#111b33;--text:#e6eaf0;--muted:#9aa6b4;--border:#1e293b;--primary:#38bdf8;--primary-hover:#0ea5e9;--soft:#0f172a;--success:#2fa968;--warning:#c79a3a;--danger:#e4655f;--shadow:none;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--canvas);color:var(--text);font:15px/1.55 Inter,Pretendard,"Noto Sans KR",system-ui,sans-serif;word-break:keep-all}button,input,select{font:inherit;color:inherit}button{cursor:pointer}a{color:var(--primary)}.skip{position:absolute;left:-9999px}.skip:focus{left:16px;top:8px;z-index:20;background:var(--surface);padding:8px}
+header{position:sticky;top:0;z-index:10;background:#0f172a;border-bottom:1px solid #1e293b;color:#fff;backdrop-filter:blur(8px)}.header-inner{max-width:1600px;margin:auto;padding:12px 24px;display:flex;gap:16px;align-items:center}.brand{min-width:245px}.brand b{display:block;font-size:18px;color:#fff}.brand small{color:#94a3b8}.header-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+button,.button{border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:8px 12px;text-decoration:none}.primary{background:var(--primary);border-color:var(--primary);color:#fff}.primary:hover{background:var(--primary-hover)}button:hover{border-color:var(--primary)}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid color-mix(in srgb,var(--primary) 35%,transparent);outline-offset:2px}
+header button{background:#1e293b;border-color:#334155;color:#f1f5f9}header button:hover{border-color:#38bdf8;color:#fff}header button.primary{background:#2563eb;border-color:#2563eb;color:#fff}header button.primary:hover{background:#1d4ed8}
+.tabs{max-width:1600px;margin:auto;padding:0 24px;display:flex;gap:4px;overflow:auto}.tab{border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;color:#94a3b8;padding:10px 14px;white-space:nowrap}.tab[aria-selected="true"]{border-color:#38bdf8;color:#fff;font-weight:700}.tab:hover{color:#f8fafc}
+main{max-width:1600px;margin:auto;padding:24px}.view[hidden]{display:none}.workbench{display:grid;grid-template-columns:260px minmax(520px,1fr) 360px;gap:16px;align-items:start}.panel{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:16px;box-shadow:var(--shadow)}.sticky{position:sticky;top:116px}.section-nav a{display:block;padding:8px;border-radius:4px;text-decoration:none;color:var(--muted)}.section-nav a:hover{background:var(--soft);color:var(--text)}
+h1,h2,h3{line-height:1.25;margin:0 0 12px}h1{font-size:28px}h2{font-size:20px}h3{font-size:16px}.eyebrow{color:var(--primary);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}.muted{color:var(--muted)}.small{font-size:13px}.notice{padding:12px 14px;border-left:4px solid var(--primary);background:var(--soft);border-radius:4px}.warning{border-left-color:var(--warning)}.danger{border-left-color:var(--danger)}.success{border-left-color:var(--success)}
+.form-section{scroll-margin-top:130px;padding:8px 0 22px;border-bottom:1px solid var(--border);margin-bottom:18px}.form-section:last-child{border-bottom:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.grid-3{grid-template-columns:repeat(3,minmax(0,1fr))}.field{display:grid;gap:5px}.field label,.label{font-weight:650;font-size:13px}.field small{color:var(--muted)}input[type="number"],input[type="text"],input[type="password"],select{width:100%;border:1px solid var(--border);background:var(--surface);border-radius:4px;padding:9px 10px}input[type="range"]{width:100%}.choices{display:flex;gap:8px;flex-wrap:wrap}.choice{display:flex;gap:7px;align-items:center;border:1px solid var(--border);padding:8px 10px;border-radius:4px;background:var(--surface)}.choice:has(input:checked){border-color:var(--primary);background:var(--soft)}.choice input{accent-color:var(--primary)}.conditional[hidden]{display:none}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.spaced{justify-content:space-between}.divider{height:1px;background:var(--border);margin:14px 0}
+.metric{padding:12px 0;border-bottom:1px solid var(--border)}.metric:last-child{border-bottom:0}.metric strong{display:block;font-size:22px}.badge{display:inline-block;padding:3px 7px;border:1px solid var(--border);border-radius:99px;font-size:12px}.badge.ok{color:var(--success);border-color:color-mix(in srgb,var(--success) 45%,var(--border))}.badge.warn{color:var(--warning)}.badge.no{color:var(--danger)}.scorebar{height:8px;background:var(--border);border-radius:8px;overflow:hidden}.scorebar span{display:block;height:100%;background:var(--primary)}
+.wizard{max-width:900px;margin:auto}.progress{height:8px;background:var(--border);border-radius:8px;overflow:hidden;margin:12px 0 24px}.progress span{display:block;height:100%;background:var(--primary);transition:width .2s}.wizard-card{min-height:390px}.wizard-card h2{font-size:25px}.wizard-options{display:grid;gap:10px;margin:22px 0}.wizard-actions{display:flex;justify-content:space-between;margin-top:24px}.answer-summary{margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+.results-head{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;margin-bottom:16px}.hero-result{padding:24px;border-left:5px solid var(--primary)}.hero-result strong{font-size:30px;display:block}.result-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.result-card{position:relative}.result-card.recommended{border-color:var(--primary);box-shadow:0 0 0 2px var(--soft)}.result-card.excluded{opacity:.72}.result-card h3{display:flex;justify-content:space-between}.result-section{margin-top:18px}details{border-top:1px solid var(--border);padding:12px 0}summary{cursor:pointer;font-weight:700}
+.table-wrap{overflow:auto;border:1px solid var(--border);border-radius:4px}table{border-collapse:collapse;width:100%;min-width:760px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}th{background:color-mix(in srgb,var(--canvas) 70%,var(--surface));font-size:13px;position:sticky;top:0}tbody tr:last-child td{border-bottom:0}.number{text-align:right;white-space:nowrap}.pipeline{display:flex;gap:8px;align-items:stretch;overflow:auto}.pipeline .step{min-width:150px;flex:1;padding:12px;border:1px solid var(--border);border-radius:4px}.pipeline .arrow{align-self:center;color:var(--muted)}
+.catalog-toolbar{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:14px}.catalog-toolbar .field{min-width:220px}.catalog-table input{min-width:90px;padding:6px}.status{min-height:22px;color:var(--muted)}.glossary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.term-card{border-top:3px solid var(--primary)}.term-card h2{display:flex;gap:8px;align-items:center}.term-en{color:var(--muted);font-size:13px;font-weight:500}.formula{padding:10px 12px;background:var(--soft);border-radius:4px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}.source-list{columns:2;column-gap:28px}.source-list li{break-inside:avoid;margin-bottom:8px}.footer-note{margin-top:24px;border-top:1px solid var(--border);padding-top:16px;color:var(--muted)}.only-print{display:none}
+@media(max-width:1180px){.workbench{grid-template-columns:220px 1fr}.summary-side{grid-column:1/-1;position:static}.result-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:780px){main{padding:14px}.glossary-grid{grid-template-columns:1fr}.header-inner{padding:10px 14px}.brand{min-width:0}.header-actions{width:100%;margin:0}.tabs{padding:0 14px}.workbench,.results-head{grid-template-columns:1fr}.sticky{position:static}.section-nav{display:none}.grid,.grid-3,.result-grid{grid-template-columns:1fr}.source-list{columns:1}.pipeline{flex-direction:column}.pipeline .arrow{transform:rotate(90deg)}}
+@media print{header,.no-print,.section-nav,#quickView,#wizardView,#catalogView{display:none!important}body{background:#fff;color:#111;font-size:11pt}main{max-width:none;padding:0}.view[hidden]{display:none}.panel{box-shadow:none;border:0;padding:8px 0;break-inside:avoid}.result-grid{grid-template-columns:repeat(2,1fr)}.only-print{display:block}details{break-inside:avoid}details>*{display:block!important}table{min-width:0;font-size:9pt}th{position:static}.footer-note{font-size:9pt}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 이동</a>
+<header>
+  <div class="header-inner">
+    <div class="brand"><b>Local LLM 도입 계산기 v2</b><small>SME AI/AX 의사결정 지원 · 기준일 2026-07-30</small></div>
+    <div class="header-actions no-print">
+      <button id="newBtn" type="button">새로 시작</button>
+      <button id="saveBtn" type="button">프로젝트 JSON</button>
+      <button id="loadBtn" type="button">JSON 불러오기</button>
+      <button id="csvBtn" type="button">비교표 CSV</button>
+      <button id="printBtn" type="button">인쇄 / PDF</button>
+      <button id="themeBtn" type="button" aria-label="색상 테마 전환">어둡게</button>
+    </div>
+  </div>
+  <nav class="tabs no-print" role="tablist" aria-label="입력 및 결과">
+    <button class="tab" role="tab" aria-selected="true" aria-controls="quickView" data-view="quickView">빠른 선택</button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="wizardView" data-view="wizardView">가이드 진단</button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="resultsView" data-view="resultsView">종합 결과</button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="glossaryView" data-view="glossaryView">용어 안내</button>
+    <button class="tab" role="tab" aria-selected="false" aria-controls="catalogView" data-view="catalogView">모델·HW 카탈로그</button>
+  </nav>
+</header>
+<main id="main">
+  <section id="quickView" class="view" role="tabpanel">
+    <div class="workbench">
+      <aside class="panel sticky section-nav">
+        <div class="eyebrow">빠른 선택</div><h2>조건 한 번에 입력</h2>
+        <a href="#q-work">1. 업무 범위</a><a href="#q-scale">2. 사용자·사용량</a><a href="#q-performance">3. 성능 목표</a><a href="#q-security">4. 보안 조건</a><a href="#q-deploy">5. 구축 조건</a><a href="#q-finance">6. 비용 가정</a><a href="#q-model">7. 모델·HW</a>
+        <div class="notice small" style="margin-top:14px">가이드 진단과 같은 값을 사용합니다. 언제든 전환해도 답변이 유지됩니다.</div>
+      </aside>
+      <div class="panel">
+        <div id="q-work" class="form-section">
+          <div class="eyebrow">01 · Workload</div><h2>업무와 데이터 유형</h2>
+          <div class="field"><span class="label">주요 업무</span><div class="choices">
+            <label class="choice"><input type="checkbox" data-set="useCases" value="summary">문서 요약·번역</label>
+            <label class="choice"><input type="checkbox" data-set="useCases" value="rag">사내 문서 RAG</label>
+            <label class="choice"><input type="checkbox" data-set="useCases" value="chatbot">업무 챗봇</label>
+            <label class="choice"><input type="checkbox" data-set="useCases" value="coding">코딩 보조</label>
+            <label class="choice"><input type="checkbox" data-set="useCases" value="imageAnalysis">이미지 분석</label>
+            <label class="choice"><input type="checkbox" data-set="useCases" value="imageGeneration">이미지 생성</label>
+            <label class="choice"><input type="checkbox" data-set="useCases" value="speech">음성 처리</label>
+            <label class="choice"><input type="checkbox" data-set="useCases" value="videoAnalysis">동영상 분석</label>
+          </div></div>
+          <div class="field" style="margin-top:12px"><span class="label">처리 모달리티</span><div class="choices">
+            <label class="choice"><input type="checkbox" data-set="modalities" value="text">텍스트</label>
+            <label class="choice"><input type="checkbox" data-set="modalities" value="image">이미지</label>
+            <label class="choice"><input type="checkbox" data-set="modalities" value="audio">음성</label>
+            <label class="choice"><input type="checkbox" data-set="modalities" value="video">동영상</label>
+          </div></div>
+        </div>
+        <div id="q-scale" class="form-section">
+          <div class="eyebrow">02 · Scale</div><h2>사용자와 월 업무량</h2>
+          <div class="grid grid-3">
+            <div class="field"><label for="employees">직원 수</label><input id="employees" type="number" min="1" max="100000" data-path="organization.employees"></div>
+            <div class="field"><label for="activeUsers">활성 사용자</label><input id="activeUsers" type="number" min="1" max="100000" data-path="organization.activeUsers"></div>
+            <div class="field"><label for="concurrentUsers">동시 사용자</label><input id="concurrentUsers" type="number" min="1" max="10000" data-path="organization.concurrentUsers"></div>
+            <div class="field"><label for="requests">1인당 일 요청</label><input id="requests" type="number" min="1" max="10000" data-path="workload.requestsPerUserDay"></div>
+            <div class="field"><label for="inTokens">요청당 입력 토큰</label><input id="inTokens" type="number" min="10" max="2000000" data-path="workload.inputTokensPerRequest"></div>
+            <div class="field"><label for="outTokens">요청당 출력 토큰</label><input id="outTokens" type="number" min="10" max="200000" data-path="workload.outputTokensPerRequest"></div>
+          </div>
+          <div class="grid grid-3" style="margin-top:12px">
+            <div class="field conditional" data-modality="image"><label>일 이미지 건수</label><input type="number" min="0" max="1000000" data-path="workload.imagesPerDay"></div>
+            <div class="field conditional" data-modality="audio"><label>일 음성 분량(분)</label><input type="number" min="0" max="1000000" data-path="workload.audioMinutesPerDay"></div>
+            <div class="field conditional" data-modality="video"><label>일 영상 분량(분)</label><input type="number" min="0" max="1000000" data-path="workload.videoMinutesPerDay"></div>
+          </div>
+        </div>
+        <div id="q-performance" class="form-section">
+          <div class="eyebrow">03 · Performance</div><h2>품질과 응답 목표</h2>
+          <div class="grid grid-3">
+            <div class="field"><label>컨텍스트 길이</label><select data-path="performance.contextTokens"><option value="8192">8K</option><option value="16384">16K</option><option value="32768">32K</option><option value="65536">64K</option><option value="131072">128K</option></select></div>
+            <div class="field"><label>첫 응답 목표</label><select data-path="performance.latencyTarget"><option value="fast">빠름 (&lt;2초)</option><option value="normal">일반 (2~5초)</option><option value="relaxed">여유 (5초+)</option></select></div>
+            <div class="field"><label>가용성</label><select data-path="performance.availability"><option value="business">업무시간</option><option value="extended">확장 업무시간</option><option value="always">24×7</option></select></div>
+          </div>
+        </div>
+        <div id="q-security" class="form-section">
+          <div class="eyebrow">04 · Security</div><h2>데이터와 보안 필수조건</h2>
+          <div class="grid">
+            <div class="field"><label>데이터 민감도</label><select data-path="security.dataLevel"><option value="public">공개/일반</option><option value="internal">사내 한정</option><option value="confidential">영업비밀/기밀</option><option value="personal">민감 개인정보</option></select></div>
+            <div class="field"><label>보안 조건</label><div class="choices">
+              <label class="choice"><input type="checkbox" data-path="security.noExternalTransfer">외부 전송 금지</label>
+              <label class="choice"><input type="checkbox" data-path="security.networkIsolation">망분리 필수</label>
+              <label class="choice"><input type="checkbox" data-path="security.noOverseasTransfer">국외 이전 금지</label>
+            </div></div>
+          </div>
+        </div>
+        <div id="q-deploy" class="form-section">
+          <div class="eyebrow">05 · Deployment</div><h2>구축·운영 범위</h2>
+          <div class="grid">
+            <div class="field"><span class="label">기능 범위</span><div class="choices"><label class="choice"><input type="checkbox" data-path="deployment.rag">RAG 구축</label><label class="choice"><input type="checkbox" data-path="deployment.finetune">LoRA/QLoRA</label></div></div>
+            <div class="field"><label>내부 운영 역량</label><select data-path="deployment.opsSkill"><option value="low">전담 인력 없음</option><option value="medium">개발/IT 담당 보유</option><option value="high">AI·인프라 운영 가능</option></select></div>
+            <div class="field"><label>우선순위 프리셋</label><select data-path="modelPrefs.priorityPreset"><option value="balanced">균형형</option><option value="cost">비용 우선</option><option value="security">보안 우선</option><option value="performance">성능 우선</option><option value="operations">운영 편의 우선</option></select></div>
+            <div class="field"><label>Local 처리 비율(하이브리드)</label><input type="range" min="20" max="90" step="5" data-path="deployment.localShare"><output id="localShareOut"></output></div>
+          </div>
+        </div>
+        <div id="q-finance" class="form-section">
+          <div class="eyebrow">06 · Finance</div><h2>비용 가정</h2>
+          <div class="grid grid-3">
+            <div class="field"><label>USD/KRW 환율</label><input type="number" min="500" max="5000" data-path="finance.exchangeRate"></div>
+            <div class="field"><label>부가세(%)</label><input type="number" min="0" max="30" step=".1" data-path="finance.vatRate"><small>기본 결과는 부가세 별도</small></div>
+            <div class="field"><label>전기요금(원/kWh)</label><input type="number" min="1" max="2000" data-path="finance.electricityKwh"></div>
+            <div class="field"><label>연 운영 인건비(만원)</label><input type="number" min="0" max="100000" data-path="finance.laborAnnualMan"></div>
+            <div class="field"><label>유지보수율(%)</label><input type="number" min="0" max="100" step=".1" data-path="finance.maintenanceRate"></div>
+            <div class="field"><label>클라우드 GPU 시간당(USD)</label><input type="number" min="0" max="1000" step=".1" data-path="finance.cloudHourlyUsd"></div>
+            <div class="field"><label>월 GPU 가동시간</label><input type="number" min="1" max="744" data-path="finance.cloudHoursMonth"></div>
+            <div class="field"><label>분석 기간</label><select data-path="finance.years"><option value="1">1년</option><option value="3">3년</option></select></div>
+          </div>
+        </div>
+        <div id="q-model" class="form-section">
+          <div class="eyebrow">07 · Model & Hardware</div><h2>모델·HW 상세 가정</h2>
+          <div class="grid grid-3">
+            <div class="field"><label>모델 규모(B)</label><select data-path="modelPrefs.parameterBillions"><option value="8">8B · 80억</option><option value="14">14B · 140억</option><option value="24">24B · 240억</option><option value="32">32B · 320억</option><option value="70">70B · 700억</option><option value="120">120B · 1,200억</option><option value="235">235B · 2,350억</option><option value="400">400B · 4,000억</option></select><small>B는 10억 개 파라미터를 뜻합니다.</small></div>
+            <div class="field"><label>양자화</label><select data-path="modelPrefs.quantization"><option value="4">4-bit</option><option value="5">5-bit</option><option value="8">8-bit</option><option value="16">FP16/BF16</option></select></div>
+            <div class="field"><label>선호 플랫폼</label><select data-path="modelPrefs.platform"><option value="any">전체 비교</option><option value="nvidia">NVIDIA</option><option value="amd">AMD</option><option value="apple">Apple Silicon</option><option value="cpu">CPU</option></select></div>
+            <div class="field"><label>사용자 HW 견적(만원, 0=카탈로그)</label><input type="number" min="0" max="100000" data-path="finance.userHardwareQuoteMan"></div>
+          </div>
+        </div>
+        <div class="row spaced"><span class="muted">입력 즉시 결과가 다시 계산됩니다.</span><button class="primary" type="button" data-go="resultsView">종합 결과 보기</button></div>
+      </div>
+      <aside class="panel sticky summary-side" aria-live="polite">
+        <div class="eyebrow">Live summary</div><h2>현재 추정</h2>
+        <div class="metric"><span class="muted">월 입력 / 출력</span><strong id="sideTokens">-</strong></div>
+        <div class="metric"><span class="muted">권장 VRAM</span><strong id="sideVram">-</strong></div>
+        <div class="metric"><span class="muted">현재 1순위</span><strong id="sideRec">-</strong></div>
+        <div class="metric"><span class="muted">분석 신뢰도</span><strong id="sideConfidence">-</strong></div>
+        <div id="sideWarning" class="notice warning small">실제 업무 데이터로 PoC 검증이 필요합니다.</div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="wizardView" class="view" role="tabpanel" hidden>
+    <div class="wizard">
+      <div class="row spaced"><div><div class="eyebrow">가이드 진단</div><h1>질문을 따라 조건을 완성하세요</h1></div><span id="wizardCount" class="badge"></span></div>
+      <div class="progress" aria-label="진행률"><span id="wizardProgress"></span></div>
+      <div class="panel wizard-card" id="wizardCard" aria-live="polite"></div>
+      <div class="wizard-actions"><button id="wizardPrev" type="button">이전</button><button id="wizardNext" type="button" class="primary">다음</button></div>
+      <div class="panel answer-summary"><b>현재 답변 요약</b><div id="wizardSummary" class="muted small"></div></div>
+    </div>
+  </section>
+
+  <section id="resultsView" class="view" role="tabpanel" hidden>
+    <div class="only-print"><h1>Local LLM 도입 검토 결과</h1><p>기준일 2026-07-30 · 부가세 별도</p></div>
+    <div id="resultsContent"></div>
+  </section>
+
+  <section id="glossaryView" class="view" role="tabpanel" hidden>
+    <div class="row spaced"><div><div class="eyebrow">Glossary</div><h1>처음 보는 Local LLM 용어</h1><p class="muted">계산기에 쓰인 용어를 일반 업무 담당자 관점에서 설명합니다.</p></div></div>
+    <div class="notice"><b>먼저 바로잡기:</b> B는 billion, 즉 10억입니다. 따라서 <b>70B = 700억 개 파라미터</b>이며 70억은 7B입니다.</div>
+    <div class="glossary-grid result-section">
+      <article class="panel term-card"><h2>모델 규모 <span class="term-en">Model size</span></h2><p>모델이 학습한 조정값인 파라미터의 총개수입니다. 일반적으로 규모가 커질수록 복잡한 업무에 유리할 가능성이 있지만, 품질이 크기에만 비례하지는 않으며 메모리·비용·지연시간이 늘어납니다.</p><div class="formula">8B = 80억 · 70B = 700억 · 120B = 1,200억</div><p class="small muted">MoE 모델은 전체 파라미터와 매 토큰에 실제로 활성화되는 파라미터를 함께 봐야 합니다.</p></article>
+      <article class="panel term-card"><h2>양자화 <span class="term-en">Quantization</span></h2><p>모델 가중치를 FP16 대신 8bit·5bit·4bit처럼 더 작은 숫자로 저장해 VRAM 사용량을 줄이는 방법입니다. 모델을 작게 새로 학습하는 것이 아니라 숫자의 정밀도를 낮추는 압축에 가깝습니다.</p><div class="formula">가중치 메모리 ≈ 파라미터 수 × bit ÷ 8</div><p class="small muted">4bit는 메모리를 크게 줄이지만 모델·업무에 따라 품질이나 속도 차이가 생겨 PoC가 필요합니다.</p></article>
+      <article class="panel term-card"><h2>RAG <span class="term-en">Retrieval-Augmented Generation</span></h2><p>질문과 관련된 사내 문서를 먼저 검색한 뒤 그 내용을 LLM에 함께 전달해 답하게 하는 방식입니다. 회사 문서를 모델 자체에 다시 학습시키는 것과 다릅니다.</p><div class="formula">질문 → 문서 검색 → 관련 구간 선택 → LLM 답변</div><p class="small muted">최신 문서 반영과 출처 제시에 유리하지만 문서 권한, 검색 정확도, 최신성 관리가 필요합니다.</p></article>
+      <article class="panel term-card"><h2>LoRA / QLoRA <span class="term-en">Fine-tuning adapters</span></h2><p><b>LoRA</b>는 전체 모델 대신 작은 추가 가중치만 학습합니다. <b>QLoRA</b>는 원본 모델을 양자화한 상태에서 LoRA를 학습해 필요한 GPU 메모리를 더 줄입니다.</p><div class="formula">RAG = 지식 검색 · LoRA = 행동/형식 적응</div><p class="small muted">최신 사내 지식은 RAG가 우선이며, 말투·출력 형식·특정 작업 패턴을 반복 학습할 때 LoRA를 검토합니다.</p></article>
+      <article class="panel term-card"><h2>컨텍스트 길이 <span class="term-en">Context length</span></h2><p>한 번의 요청에서 모델이 볼 수 있는 전체 토큰 한도입니다. 질문뿐 아니라 시스템 지시문, 대화 기록, RAG 문서, 이미지 표현, 출력 토큰까지 포함됩니다.</p><div class="formula">입력 + 대화 기록 + 검색 문서 + 출력 ≤ 컨텍스트</div><p class="small muted">길수록 항상 좋은 것은 아닙니다. 비용, KV 캐시, 응답 지연이 함께 커질 수 있습니다.</p></article>
+      <article class="panel term-card"><h2>토큰 <span class="term-en">Token</span></h2><p>모델이 텍스트를 읽고 생성할 때 사용하는 조각 단위입니다. 단어·글자와 정확히 같지 않고 모델의 토크나이저에 따라 달라집니다.</p><div class="formula">API 비용 = 입력 토큰 단가 + 출력 토큰 단가</div><p class="small muted">한국어는 모델에 따라 같은 의미의 영어보다 토큰 수가 많아질 수 있으므로 실제 공급사의 토큰 계산기로 확인합니다.</p></article>
+      <article class="panel term-card"><h2>KV 캐시 <span class="term-en">Key-Value cache</span></h2><p>이미 처리한 대화 내용을 매 토큰마다 다시 계산하지 않도록 GPU 메모리에 저장하는 중간 결과입니다. 긴 컨텍스트, 큰 배치, 많은 동시 사용자가 필요할수록 커집니다.</p><div class="formula">KV 캐시 ↑ = 컨텍스트 ↑ × 동시 요청 ↑</div><p class="small muted">모델 가중치가 GPU에 들어간다고 운영이 가능한 것은 아닙니다. KV 캐시와 런타임 여유를 함께 계산해야 합니다.</p></article>
+      <article class="panel term-card"><h2>MoE <span class="term-en">Mixture of Experts</span></h2><p>모델 안에 여러 전문가 묶음을 두고 토큰마다 일부만 활성화하는 구조입니다. 예를 들어 120B 전체 모델이라도 토큰당 활성 파라미터는 훨씬 작을 수 있습니다.</p><div class="formula">메모리: 전체 가중치 영향 · 연산량: 활성 파라미터 영향</div><p class="small muted">따라서 120B MoE와 120B Dense 모델은 같은 숫자라도 HW 요구와 속도가 다릅니다.</p></article>
+    </div>
+    <section class="panel result-section"><div class="eyebrow">Why 70B+</div><h2>70B보다 큰 모델은 왜 이전 버전에서 제외됐나요?</h2><p>기술적으로 불가능해서가 아니라, 초기 계산기가 중소기업의 단일 워크스테이션·96GB 이하 GPU를 중심으로 범위를 좁혔기 때문입니다. 이번 버전은 120B·235B·400B급까지 선택할 수 있습니다.</p><div class="table-wrap"><table><thead><tr><th>규모</th><th>파라미터 수</th><th>일반적 검토 방향</th><th>주의점</th></tr></thead><tbody><tr><td>70B</td><td>700억</td><td>48~96GB급, 양자화·컨텍스트에 따라 다름</td><td>긴 컨텍스트·동시 사용자는 추가 VRAM</td></tr><tr><td>120B</td><td>1,200억</td><td>80~141GB급 또는 MoE 최적화</td><td>Dense/MoE와 실제 체크포인트 크기 확인</td></tr><tr><td>235B</td><td>2,350억</td><td>141GB급 멀티 GPU·클라우드</td><td>GPU 간 연결과 서빙 엔진 검증</td></tr><tr><td>400B+</td><td>4,000억 이상</td><td>다중 데이터센터 GPU 또는 상용 API</td><td>중소기업 상시 보유보다 임대·API 비교 권장</td></tr></tbody></table></div><p class="small muted">표는 등급 안내이며 확정 사양이 아닙니다. 모델 파일 형식, 양자화, KV 캐시, 동시 사용자에 따라 결과가 달라집니다.</p></section>
+  </section>
+
+  <section id="catalogView" class="view" role="tabpanel" hidden>
+    <div class="row spaced"><div><div class="eyebrow">Catalog</div><h1>모델·HW 기준 데이터</h1><p class="muted">공식 사양과 참고 가격을 분리해 관리합니다. 가격·라이선스는 계약 전 다시 확인하세요.</p></div></div>
+    <div class="panel">
+      <div class="catalog-toolbar no-print">
+        <div class="field"><label for="openRouterKey">OpenRouter API 키(선택·저장 안 함)</label><input id="openRouterKey" type="password" autocomplete="off" placeholder="필요한 경우에만 입력"></div>
+        <button id="refreshModels" class="primary" type="button">OpenRouter 목록 갱신</button>
+        <button id="exportCatalog" type="button">카탈로그 JSON</button>
+        <button id="importCatalog" type="button">카탈로그 불러오기</button>
+      </div>
+      <div id="catalogStatus" class="status" role="status">내장 카탈로그 사용 중</div>
+      <h2>API·Local 모델</h2><div class="table-wrap"><table class="catalog-table"><thead><tr><th>구분</th><th>모델</th><th>모달리티</th><th>컨텍스트</th><th>입력 $/1M</th><th>출력 $/1M</th><th>라이선스/상업 이용</th><th>확인일</th></tr></thead><tbody id="modelCatalogBody"></tbody></table></div>
+      <h2 style="margin-top:24px">HW 및 VRAM 등급</h2><div class="table-wrap"><table class="catalog-table"><thead><tr><th>플랫폼</th><th>제품</th><th>메모리</th><th>전력</th><th>권장 RAM</th><th>참고가(만원)</th><th>적합 업무</th><th>출처/확인일</th></tr></thead><tbody id="hwCatalogBody"></tbody></table></div>
+    </div>
+  </section>
+  <input id="fileInput" type="file" accept=".json,application/json" hidden>
+  <footer class="footer-note">본 도구는 초기 의사결정용 추정기입니다. 성능·가격·라이선스·보안 적합성을 보장하지 않으며, 실제 PoC·공급사 견적·계약 및 법무 검토를 대체하지 않습니다.</footer>
+</main>
+<div id="statusRegion" class="skip" aria-live="polite"></div>
+<script>
+"use strict";
+const DATA_DATE="2026-07-30", SCHEMA=1;
+const sources=[
+ {name:"OpenRouter Models API",url:"https://openrouter.ai/docs/api/api-reference/models/get-models",note:"모델·모달리티·컨텍스트·가격 필드"},
+ {name:"NVIDIA GeForce RTX 5090",url:"https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/",note:"32GB GDDR7, 575W"},
+ {name:"NVIDIA RTX PRO 6000 Blackwell",url:"https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-6000/",note:"96GB GDDR7 ECC, 600W"},
+ {name:"AMD Radeon PRO W7900",url:"https://www.amd.com/en/products/graphics/workstations/radeon-pro/w7900.html",note:"48GB GDDR6, 295W"},
+ {name:"Apple Mac Studio",url:"https://www.apple.com/mac-studio/specs/",note:"통합 메모리 구성"},
+ {name:"Qwen 공식 모델 라이선스",url:"https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507-FP8/blob/main/LICENSE",note:"Apache-2.0 예시"},
+ {name:"Mistral Small 공식 모델 카드",url:"https://huggingface.co/mistralai/Mistral-Small-3.2-24B-Instruct-2506",note:"24B, Apache-2.0"},
+ {name:"OpenAI gpt-oss-120b",url:"https://openai.com/index/introducing-gpt-oss/",note:"117B total, 5.1B active MoE 예시"},
+ {name:"NVIDIA H200",url:"https://developer.nvidia.com/blog/nvidia-h200-tensor-core-gpus-and-nvidia-tensorrt-llm-set-mlperf-llm-inference-records/",note:"141GB HBM3e, 4.8TB/s"},
+ {name:"llama.cpp 공식 저장소",url:"https://github.com/ggml-org/llama.cpp",note:"CPU·Metal·CUDA·HIP·Vulkan 지원"}
+];
+const seedModels=[
+ {kind:"local",id:"qwen/qwen3-8b",name:"Qwen3 8B 계열",params:8,mods:["text"],context:32768,inPrice:0,outPrice:0,license:"Apache-2.0 계열 확인 필요",commercial:"조건 확인",verifiedAt:DATA_DATE,source:"https://huggingface.co/Qwen"},
+ {kind:"local",id:"qwen/qwen3-14b",name:"Qwen3 14B 계열",params:14,mods:["text"],context:32768,inPrice:0,outPrice:0,license:"모델별 라이선스 확인",commercial:"조건 확인",verifiedAt:DATA_DATE,source:"https://huggingface.co/Qwen"},
+ {kind:"local",id:"mistralai/mistral-small-3.2-24b",name:"Mistral Small 3.2 24B",params:24,mods:["text","image"],context:32768,inPrice:0,outPrice:0,license:"Apache-2.0",commercial:"가능",verifiedAt:DATA_DATE,source:"https://huggingface.co/mistralai/Mistral-Small-3.2-24B-Instruct-2506"},
+ {kind:"local",id:"qwen/qwen3-30b-a3b",name:"Qwen3 30B-A3B 계열",params:30,mods:["text"],context:131072,inPrice:0,outPrice:0,license:"Apache-2.0 모델 예시",commercial:"모델별 확인",verifiedAt:DATA_DATE,source:"https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507-FP8"},
+ {kind:"local",id:"open/70b-class",name:"70B급 오픈웨이트",params:70,mods:["text"],context:32768,inPrice:0,outPrice:0,license:"모델별 상이",commercial:"미확인",verifiedAt:DATA_DATE,source:""},
+ {kind:"local",id:"openai/gpt-oss-120b",name:"gpt-oss-120b (117B MoE)",params:120,mods:["text"],context:131072,inPrice:0,outPrice:0,license:"Apache-2.0 + 사용정책",commercial:"조건 확인",verifiedAt:DATA_DATE,source:"https://openai.com/index/introducing-gpt-oss/"},
+ {kind:"local",id:"qwen/qwen3-235b-a22b",name:"Qwen3 235B-A22B 계열",params:235,mods:["text"],context:131072,inPrice:0,outPrice:0,license:"모델별 라이선스 확인",commercial:"조건 확인",verifiedAt:DATA_DATE,source:"https://huggingface.co/Qwen"},
+ {kind:"local",id:"open/400b-plus",name:"400B+급 Dense/MoE",params:400,mods:["text"],context:131072,inPrice:0,outPrice:0,license:"모델별 상이",commercial:"미확인",verifiedAt:DATA_DATE,source:""},
+ {kind:"local",id:"open/embedding",name:"다국어 임베딩 모델",params:1,mods:["text","embeddings"],context:8192,inPrice:0,outPrice:0,license:"모델별 상이",commercial:"미확인",verifiedAt:DATA_DATE,source:""},
+ {kind:"local",id:"open/stt",name:"Whisper 계열 STT",params:2,mods:["audio","text"],context:8192,inPrice:0,outPrice:0,license:"모델별 상이",commercial:"미확인",verifiedAt:DATA_DATE,source:""},
+ {kind:"api",id:"openai/gpt-4.1-mini",name:"GPT-4.1 Mini (예시)",params:0,mods:["text","image"],context:1000000,inPrice:.4,outPrice:1.6,license:"API 약관",commercial:"계약 확인",verifiedAt:DATA_DATE,source:"https://openrouter.ai/models"},
+ {kind:"api",id:"anthropic/claude-sonnet-4",name:"Claude Sonnet 4 (예시)",params:0,mods:["text","image"],context:200000,inPrice:3,outPrice:15,license:"API 약관",commercial:"계약 확인",verifiedAt:DATA_DATE,source:"https://openrouter.ai/models"},
+ {kind:"api",id:"google/gemini-2.5-flash",name:"Gemini 2.5 Flash (예시)",params:0,mods:["text","image","audio","video"],context:1000000,inPrice:.3,outPrice:2.5,license:"API 약관",commercial:"계약 확인",verifiedAt:DATA_DATE,source:"https://openrouter.ai/models"}
+];
+const seedHardware=[
+ {platform:"cpu",name:"CPU 전용",vram:0,memoryLabel:"시스템 RAM 공유",power:180,ram:64,priceMan:180,fit:"7~14B 저속 PoC",factor:.15,source:"사용자 견적",verifiedAt:DATA_DATE},
+ {platform:"nvidia",name:"RTX 3060 12GB",vram:12,memoryLabel:"12GB",power:170,ram:32,priceMan:55,fit:"8B·요약/번역 PoC",factor:.45,source:"참고가",verifiedAt:DATA_DATE},
+ {platform:"nvidia",name:"RTX 4060 Ti 16GB",vram:16,memoryLabel:"16GB",power:165,ram:64,priceMan:80,fit:"8~14B·RAG PoC",factor:.6,source:"참고가",verifiedAt:DATA_DATE},
+ {platform:"nvidia",name:"RTX 4090",vram:24,memoryLabel:"24GB",power:450,ram:64,priceMan:350,fit:"24B급 경량 운영",factor:1,source:"참고가",verifiedAt:DATA_DATE},
+ {platform:"nvidia",name:"RTX 5090",vram:32,memoryLabel:"32GB GDDR7",power:575,ram:128,priceMan:500,fit:"20~32B 운영·에이전트",factor:1.5,source:"NVIDIA 공식 사양/참고가",verifiedAt:DATA_DATE},
+ {platform:"amd",name:"Radeon AI PRO R9700",vram:32,memoryLabel:"32GB GDDR6",power:300,ram:128,priceMan:220,fit:"32B 후보·호환성 검증",factor:.9,source:"AMD 공식 사양/참고가",verifiedAt:DATA_DATE},
+ {platform:"amd",name:"Radeon PRO W7900",vram:48,memoryLabel:"48GB GDDR6 ECC",power:295,ram:128,priceMan:520,fit:"70B 일부·ROCm 검증",factor:1,source:"AMD 공식 사양/참고가",verifiedAt:DATA_DATE},
+ {platform:"nvidia",name:"A100 80GB PCIe",vram:80,memoryLabel:"80GB HBM2e",power:300,ram:256,priceMan:2200,fit:"70B·다중 사용자",factor:2.2,source:"NVIDIA 공식 사양/참고가",verifiedAt:DATA_DATE},
+ {platform:"nvidia",name:"H200 141GB",vram:141,memoryLabel:"141GB HBM3e",power:700,ram:512,priceMan:6000,fit:"120B급·70B 고동시성",factor:3.2,source:"NVIDIA 공식 사양/참고가",verifiedAt:DATA_DATE},
+ {platform:"nvidia",name:"2× H200 NVL",vram:282,memoryLabel:"총 282GB HBM3e",power:1400,ram:768,priceMan:12000,fit:"235B급·멀티 GPU",factor:5.5,source:"NVIDIA 공식 사양/참고가",verifiedAt:DATA_DATE},
+ {platform:"nvidia",name:"4× H200 NVL",vram:564,memoryLabel:"총 564GB HBM3e",power:2800,ram:1024,priceMan:24000,fit:"400B+급·멀티 GPU",factor:9,source:"NVIDIA 공식 사양/참고가",verifiedAt:DATA_DATE},
+ {platform:"nvidia",name:"RTX PRO 6000 Blackwell",vram:96,memoryLabel:"96GB GDDR7 ECC",power:600,ram:256,priceMan:1400,fit:"70B·장시간 멀티턴",factor:2.6,source:"NVIDIA 공식 사양/참고가",verifiedAt:DATA_DATE},
+ {platform:"apple",name:"Mac Studio 통합 메모리",vram:96,memoryLabel:"96GB+ 통합 메모리",power:300,ram:96,priceMan:800,fit:"대용량 개인 PoC·Metal",factor:.75,source:"Apple 공식 구성/참고가",verifiedAt:DATA_DATE},
+ {platform:"cloud",name:"클라우드 GPU 인스턴스",vram:80,memoryLabel:"80GB급 가정",power:0,ram:192,priceMan:0,fit:"PoC·피크·단기 파인튜닝",factor:2.2,source:"사용자 시간가",verifiedAt:DATA_DATE}
+];
+const defaults={schemaVersion:SCHEMA,updatedAt:new Date().toISOString(),mode:"quick",workload:{modalities:["text"],useCases:["rag","chatbot"],requestsPerUserDay:20,inputTokensPerRequest:1800,outputTokensPerRequest:450,imagesPerDay:50,audioMinutesPerDay:60,videoMinutesPerDay:30},organization:{employees:100,activeUsers:30,concurrentUsers:5},performance:{contextTokens:32768,latencyTarget:"normal",availability:"business"},security:{dataLevel:"internal",noExternalTransfer:false,networkIsolation:false,noOverseasTransfer:false},deployment:{rag:true,finetune:false,opsSkill:"medium",localShare:60},finance:{exchangeRate:1400,vatRate:10,electricityKwh:170,laborAnnualMan:1200,maintenanceRate:10,cloudHourlyUsd:2.5,cloudHoursMonth:176,years:3,userHardwareQuoteMan:0},modelPrefs:{parameterBillions:24,quantization:4,platform:"any",priorityPreset:"balanced"}};
+let state=structuredClone(defaults), models=structuredClone(seedModels), hardware=structuredClone(seedHardware), wizardIndex=0, pendingImport="project";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const get=(obj,path)=>path.split(".").reduce((o,k)=>o?.[k],obj);
+const set=(obj,path,val)=>{const ks=path.split(".");let o=obj;ks.slice(0,-1).forEach(k=>o=o[k]);o[ks.at(-1)]=val};
+const num=(v,min=0,max=1e12)=>{v=Number(v);return Number.isFinite(v)?Math.min(max,Math.max(min,v)):min};
+const man=v=>`${Math.round(v).toLocaleString("ko-KR")}만원`;
+const won=v=>`${Math.round(v).toLocaleString("ko-KR")}원`;
+const compact=n=>Intl.NumberFormat("ko-KR",{notation:"compact",maximumFractionDigits:1}).format(n);
+function notify(msg){$("#statusRegion").textContent=msg;$("#catalogStatus").textContent=msg}
+function formToState(el){
+ const p=el.dataset.path;if(!p)return;
+ let v=el.type==="checkbox"?el.checked:el.value;
+ if(el.type==="number"||el.type==="range"||el.tagName==="SELECT"&&/^(finance\.years|performance\.contextTokens|modelPrefs\.(parameterBillions|quantization)|deployment\.localShare)$/.test(p))v=Number(v);
+ set(state,p,v);state.updatedAt=new Date().toISOString();renderAll();
+}
+function syncForms(){
+ $$("[data-path]").forEach(el=>{const v=get(state,el.dataset.path);if(el.type==="checkbox")el.checked=!!v;else el.value=v});
+ $$("[data-set]").forEach(el=>el.checked=(state.workload[el.dataset.set]||[]).includes(el.value));
+ $$(".conditional").forEach(el=>el.hidden=!state.workload.modalities.includes(el.dataset.modality));
+ $("#localShareOut").textContent=`${state.deployment.localShare}%`;
+}
+function workload(){
+ const days=22,u=state.organization.activeUsers,r=state.workload.requestsPerUserDay;
+ return{input:u*r*days*state.workload.inputTokensPerRequest,output:u*r*days*state.workload.outputTokensPerRequest,images:state.workload.imagesPerDay*days,audio:state.workload.audioMinutesPerDay*days,video:state.workload.videoMinutesPerDay*days};
+}
+function vram(){
+ const p=state.modelPrefs.parameterBillions,bits=state.modelPrefs.quantization,ctx=state.performance.contextTokens,c=state.organization.concurrentUsers;
+ const weights=p*bits/8*1.08,kv=p*(ctx/8192)*c*.02,runtime=Math.max(2,weights*.12);
+ let mm=0;if(state.workload.modalities.includes("image"))mm+=4;if(state.workload.modalities.includes("video")||state.workload.useCases.includes("imageGeneration"))mm+=6;
+ const subtotal=weights+kv+runtime+mm,total=subtotal*1.15,qlora=state.deployment.finetune?total+weights*.7+4+(ctx/8192)*2:0;
+ return{weights,kv,runtime,mm,subtotal,total,qlora,systemRam:Math.ceil(Math.max(32,total*1.5)/16)*16,storage:Math.ceil(Math.max(100,p*2.5)/50)*50};
+}
+function eligibleHw(v){
+ let list=hardware.filter(h=>h.platform==="cloud"||h.vram===0&&v.total<=14||h.vram>=v.total);
+ if(state.modelPrefs.platform!=="any")list=list.filter(h=>h.platform===state.modelPrefs.platform||h.platform==="cloud");
+ return list.sort((a,b)=>(a.priceMan||1e9)-(b.priceMan||1e9));
+}
+function apiCandidate(){
+ const mods=state.workload.modalities,ctx=state.performance.contextTokens;
+ const list=models.filter(m=>m.kind==="api"&&ctx<=m.context&&mods.every(x=>m.mods.includes(x)||x==="video"&&m.mods.includes("image")));
+ return list.sort((a,b)=>(a.inPrice*3+a.outPrice)-(b.inPrice*3+b.outPrice))[0]||models.find(m=>m.kind==="api");
+}
+function costs(){
+ const w=workload(),v=vram(),api=apiCandidate(),fx=state.finance.exchangeRate,years=state.finance.years,months=12*years;
+ const apiMonthly=((w.input/1e6)*(api?.inPrice||1)+(w.output/1e6)*(api?.outPrice||5))*fx+(w.images*.002+w.audio*.01+w.video*.03)*fx;
+ const apiTco=350+apiMonthly*months/10000+300*years;
+ const hw=eligibleHw(v).find(h=>h.platform!=="cloud")||hardware.find(h=>h.platform==="nvidia"&&h.vram===96);
+ const hwPrice=state.finance.userHardwareQuoteMan||hw.priceMan;
+ const hours=state.performance.availability==="always"?8760:state.performance.availability==="extended"?4200:2000;
+ const electricity=hw.power/1000*hours*state.finance.electricityKwh/10000;
+ const onprem=hwPrice+400+(electricity+state.finance.laborAnnualMan+hwPrice*state.finance.maintenanceRate/100)*years+(state.deployment.rag?250:0)+(state.deployment.finetune?350:0);
+ const cloudMonthly=state.finance.cloudHourlyUsd*state.finance.cloudHoursMonth*fx/10000;
+ const cloud=300+cloudMonthly*months+state.finance.laborAnnualMan*.65*years+(state.deployment.rag?180:0)+(state.deployment.finetune?200:0);
+ const share=state.deployment.localShare/100;
+ const hybrid=onprem*(share*.72)+apiTco*(1-share)+220;
+ return{apiMonthly:apiMonthly/10000,apiTco,onprem,cloud,hybrid,hw,api,electricity,cloudMonthly};
+}
+const weightPresets={balanced:{cost:20,security:20,quality:17,speed:15,scale:10,ops:10,lockin:8},cost:{cost:40,security:12,quality:12,speed:10,scale:8,ops:10,lockin:8},security:{cost:10,security:45,quality:13,speed:10,scale:6,ops:8,lockin:8},performance:{cost:10,security:12,quality:30,speed:25,scale:10,ops:7,lockin:6},operations:{cost:15,security:15,quality:15,speed:10,scale:10,ops:30,lockin:5}};
+const baseScores={api:{cost:85,security:35,quality:92,speed:88,scale:96,ops:95,lockin:35},onprem:{cost:55,security:96,quality:72,speed:74,scale:45,ops:35,lockin:88},cloud:{cost:62,security:62,quality:80,speed:82,scale:88,ops:60,lockin:58},hybrid:{cost:68,security:84,quality:88,speed:84,scale:82,ops:48,lockin:72}};
+function recommendations(){
+ const c=costs(),max=Math.max(c.apiTco,c.onprem,c.cloud,c.hybrid,1),costScore={api:100-c.apiTco/max*55,onprem:100-c.onprem/max*55,cloud:100-c.cloud/max*55,hybrid:100-c.hybrid/max*55};
+ const hard=state.security.noExternalTransfer||state.security.networkIsolation||state.security.noOverseasTransfer;
+ const excluded={api:hard,cloud:hard,onprem:false,hybrid:false},reasons={api:hard?"외부 전송/망분리/국외 이전 필수조건과 충돌":"",cloud:hard?"외부 클라우드 처리 필수조건과 충돌":"",onprem:"",hybrid:""};
+ if(hard&&state.deployment.localShare<90){excluded.hybrid=true;reasons.hybrid="하이브리드의 외부 처리 비율이 보안 필수조건과 충돌"}
+ const weights=weightPresets[state.modelPrefs.priorityPreset],scores={};
+ Object.keys(baseScores).forEach(k=>{let s=0;Object.keys(weights).forEach(metric=>{const raw=metric==="cost"?costScore[k]:baseScores[k][metric];s+=raw*weights[metric]/100});if(state.deployment.opsSkill==="low"&&k==="onprem")s-=12;if(state.security.dataLevel==="confidential"&&k==="onprem")s+=7;scores[k]=Math.max(0,Math.min(100,s))});
+ const order=Object.keys(scores).filter(k=>!excluded[k]).sort((a,b)=>scores[b]-scores[a]);return{scores,excluded,reasons,order,recommended:order[0]||"onprem",weights};
+}
+function confidence(){
+ let n=60;if(state.finance.userHardwareQuoteMan)n+=10;if(state.workload.modalities.length>1)n-=8;if(state.deployment.finetune)n-=8;if(models.some(m=>m.kind==="api"&&m.verifiedAt!==DATA_DATE))n-=5;
+ return n>=75?"높음":n>=55?"보통":"낮음";
+}
+const labels={api:"상용 API",onprem:"온프레미스 Local",cloud:"클라우드 GPU",hybrid:"하이브리드"};
+function renderSide(){
+ const w=workload(),v=vram(),r=recommendations();
+ $("#sideTokens").textContent=`${compact(w.input)} / ${compact(w.output)}`;
+ $("#sideVram").textContent=`${v.total.toFixed(1)}GB`;
+ $("#sideRec").textContent=labels[r.recommended];
+ $("#sideConfidence").textContent=confidence();
+ $("#sideWarning").textContent=r.excluded.api?"보안 필수조건으로 외부 처리 대안이 제외되었습니다.":"실제 업무 데이터로 PoC 검증이 필요합니다.";
+}
+function modelCandidates(v){
+ const mods=state.workload.modalities,ctx=state.performance.contextTokens;
+ return models.filter(m=>m.kind==="local"&&m.params>1&&m.params>=state.modelPrefs.parameterBillions*.6&&ctx<=m.context&&mods.filter(x=>x!=="audio"&&x!=="video").every(x=>m.mods.includes(x)||x==="image"&&m.mods.includes("image"))).slice(0,3);
+}
+function renderResults(){
+ const w=workload(),v=vram(),c=costs(),r=recommendations(),hws=eligibleHw(v).slice(0,4),cands=modelCandidates(v),conf=confidence();
+ const tcos={api:c.apiTco,onprem:c.onprem,cloud:c.cloud,hybrid:c.hybrid};
+ const cards=Object.keys(labels).map(k=>`<article class="panel result-card ${r.recommended===k?"recommended":""} ${r.excluded[k]?"excluded":""}"><h3>${labels[k]} ${r.recommended===k?'<span class="badge ok">1순위</span>':r.excluded[k]?'<span class="badge no">제외</span>':""}</h3><strong style="font-size:25px">${r.scores[k].toFixed(0)}점</strong><div class="scorebar"><span style="width:${r.scores[k]}%"></span></div><p>${state.finance.years}년 TCO <b>${man(tcos[k])}</b></p>${r.reasons[k]?`<p class="small" style="color:var(--danger)">${esc(r.reasons[k])}</p>`:""}</article>`).join("");
+ const hwRows=hws.map(h=>`<tr><td>${esc(h.name)}</td><td>${esc(h.memoryLabel)}</td><td>${h.ram}GB+</td><td>${h.power?`${h.power}W`:"임대"}</td><td>${man(state.finance.userHardwareQuoteMan||h.priceMan)}</td><td>${esc(h.fit)}</td><td>${h.platform==="nvidia"?"높음":h.platform==="cloud"?"높음":"조건부"}</td></tr>`).join("")||`<tr><td colspan="7">필요 VRAM을 충족하는 내장 HW가 없습니다. 멀티 GPU 또는 클라우드를 검토하세요.</td></tr>`;
+ const modelRows=(cands.length?cands:[{name:"조건을 모두 만족하는 내장 모델 없음",params:"-",context:"-",mods:[],license:"카탈로그 갱신/직접 추가 필요",commercial:"미확인"}]).map(m=>`<tr><td>${esc(m.name)}</td><td>${m.params}B</td><td>${Number(m.context).toLocaleString()} 토큰</td><td>${esc(m.mods.join(", "))}</td><td>${esc(m.license)}</td><td>${esc(m.commercial)}</td></tr>`).join("");
+ const stack=state.organization.concurrentUsers<=2?"Ollama 또는 llama.cpp":state.modelPrefs.platform==="nvidia"?"vLLM 또는 SGLang":"llama.cpp 계열(대상 HW 백엔드 확인)";
+ const pipeline=state.workload.modalities.includes("video")?["영상 입력","프레임 추출","STT","VLM 분석","LLM 요약/RAG"]:state.workload.modalities.includes("image")?["텍스트·이미지","VLM","RAG/도구","LLM 응답"]:["사용자 질문","임베딩/검색","재순위화","LLM 응답"];
+ const pipelineHtml=pipeline.map((x,i)=>`${i?'<span class="arrow">→</span>':""}<div class="step"><b>${esc(x)}</b><div class="small muted">${i===0?"입력·전처리":i===pipeline.length-1?"최종 결과":"전문 모델 단계"}</div></div>`).join("");
+ const breakeven=(()=>{const diff=c.apiMonthly*12-(c.onprem-(c.hw.priceMan+400))/state.finance.years;if(diff<=0)return"분석 기간 내 없음";return`${Math.ceil((c.onprem-c.apiTco)/(c.apiMonthly||1))}개월 참고`})();
+ $("#resultsContent").innerHTML=`
+ <div class="results-head"><div class="panel hero-result"><div class="eyebrow">Recommendation</div><span>현재 조건의 1순위</span><strong>${labels[r.recommended]}</strong><p>${r.recommended==="hybrid"?"민감 업무는 Local, 피크·비민감 업무는 API로 분리하는 구성입니다.":r.recommended==="onprem"?"보안과 데이터 통제를 위해 사내 추론을 우선합니다.":r.recommended==="api"?"초기 구축과 운영 부담을 줄이고 사용량에 따라 지불합니다.":"단기·변동 부하는 GPU 임대로 대응합니다."}</p><span class="badge ${conf==="낮음"?"warn":"ok"}">분석 신뢰도 ${conf}</span></div>
+ <div class="panel"><h2>핵심 전제</h2><div class="metric"><span class="muted">월 입력 / 출력 토큰</span><strong>${compact(w.input)} / ${compact(w.output)}</strong></div><div class="metric"><span class="muted">모델·양자화</span><strong>${state.modelPrefs.parameterBillions}B · ${state.modelPrefs.quantization}bit</strong></div><div class="metric"><span class="muted">분석 기간</span><strong>${state.finance.years}년 · VAT 별도</strong></div></div></div>
+ <section class="result-grid">${cards}</section>
+ <section class="panel result-section"><div class="row spaced"><div><div class="eyebrow">VRAM sizing</div><h2>권장 VRAM ${v.total.toFixed(1)}GB</h2></div><span class="badge warn">PoC 실측 필요</span></div>
+ <div class="result-grid"><div><b>가중치</b><div>${v.weights.toFixed(1)}GB</div></div><div><b>KV 캐시</b><div>${v.kv.toFixed(1)}GB</div></div><div><b>런타임+멀티모달</b><div>${(v.runtime+v.mm).toFixed(1)}GB</div></div><div><b>안전 여유 포함</b><div>${v.total.toFixed(1)}GB</div></div></div>
+ <p class="small muted">권장 시스템 RAM ${v.systemRam}GB+, 저장공간 ${v.storage}GB+${state.deployment.finetune?`, QLoRA 추정 ${v.qlora.toFixed(1)}GB`:""}. Apple 통합 메모리는 전용 VRAM과 동일하지 않습니다.</p>
+ ${state.modelPrefs.parameterBillions>70?`<div class="notice warning" style="margin-top:12px"><b>70B 초과 대형 모델 검토:</b> ${state.modelPrefs.parameterBillions}B는 단일 워크스테이션 범위를 넘어설 수 있습니다. Dense/MoE, 전체·활성 파라미터, 실제 체크포인트 크기와 GPU 간 연결을 확인하고 H200급 또는 멀티 GPU·클라우드·상용 API를 함께 비교하세요.</div>`:""}
+ <details><summary>산식 보기</summary><p class="small">가중치 = ${state.modelPrefs.parameterBillions}B × ${state.modelPrefs.quantization}bit ÷ 8 × 1.08. KV = 모델 규모 × 컨텍스트 비율 × 동시 요청 × 0.02. 런타임 = max(2GB, 가중치×12%). 합계에 안전 여유 15%를 적용했습니다.</p></details></section>
+ <section class="panel result-section"><div class="eyebrow">Hardware</div><h2>HW 후보 및 VRAM 등급표</h2><div class="table-wrap"><table><thead><tr><th>대표 구성</th><th>메모리</th><th>시스템 RAM</th><th>전력</th><th>참고가</th><th>할 수 있는 일</th><th>호환성</th></tr></thead><tbody>${hwRows}</tbody></table></div><p class="small muted">우선순위: VRAM → 시스템 RAM → GPU 메모리 대역폭 → CPU. 가격은 사용자 견적이 있으면 이를 우선합니다.</p></section>
+ <section class="panel result-section"><div class="eyebrow">Models</div><h2>Local 모델 후보</h2><div class="table-wrap"><table><thead><tr><th>모델</th><th>규모</th><th>컨텍스트</th><th>모달리티</th><th>라이선스</th><th>상업 이용</th></tr></thead><tbody>${modelRows}</tbody></table></div><p class="small muted">오픈웨이트와 오픈소스는 동일하지 않습니다. 모델별 원문 라이선스를 법무 검토하세요.</p></section>
+ <section class="panel result-section"><div class="eyebrow">Pipeline</div><h2>단일 멀티모달 vs 조합형</h2><p><b>단일 모델:</b> 연동은 단순하지만 비용·지원 형식·데이터 전송 조건을 확인해야 합니다. <b>조합형:</b> 단계별 최적화와 Local 처리가 가능하지만 운영 복잡도가 높습니다.</p><div class="pipeline">${pipelineHtml}</div></section>
+ <section class="panel result-section"><div class="eyebrow">TCO</div><h2>${state.finance.years}년 총비용 비교</h2><div class="table-wrap"><table><thead><tr><th>방식</th><th class="number">TCO</th><th>주요 구성</th><th>자격</th></tr></thead><tbody>${Object.keys(labels).map(k=>`<tr><td>${labels[k]}</td><td class="number">${man(tcos[k])}</td><td>${k==="api"?`월 API ${man(c.apiMonthly)}`:k==="onprem"?`${esc(c.hw.name)} + 전력 연 ${man(c.electricity)}`:k==="cloud"?`월 GPU ${man(c.cloudMonthly)}`:`Local ${state.deployment.localShare}% + API ${100-state.deployment.localShare}%`}</td><td>${r.excluded[k]?`<span class="badge no">제외</span>`:'<span class="badge ok">검토 가능</span>'}</td></tr>`).join("")}</tbody></table></div><p class="small muted">API 대비 Local 손익분기: ${breakeven}. 환율 ${state.finance.exchangeRate.toLocaleString()}원/USD, 전기 ${won(state.finance.electricityKwh)}/kWh, 운영인건비 연 ${man(state.finance.laborAnnualMan)}.</p></section>
+ <section class="panel result-section"><div class="eyebrow">Serving stack</div><h2>권장 실행·서빙 구성</h2><p><b>${stack}</b> · ${state.deployment.rag?"임베딩 + 벡터 저장소 + 재순위화 포함":"기본 추론"}${state.deployment.finetune?" · QLoRA는 단기 클라우드 GPU도 비교":""}</p><p class="small muted">실행 가능과 운영 권장은 다릅니다. AMD·Apple·CPU는 모델 포맷과 백엔드 호환성을 PoC에서 확인하세요.</p></section>
+  <section class="panel result-section" style="text-align:center"><div class="eyebrow">Dashboard Preview</div><h2>도입 후 예상 대시보드 화면</h2><p class="muted">사내에 구축된 Local LLM 인프라와 연동하여 실시간으로 사용량 및 분석 지표를 모니터링할 수 있는 UI 예시입니다.</p><div style="max-width:800px;margin:16px auto 0;border-radius:8px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,0.05);border:1px solid var(--border)"><img src="dashboard_preview_v2.jpg" alt="Local LLM Dashboard Preview" style="width:100%;display:block;height:auto"></div></section>
+ <section class="panel result-section"><div class="eyebrow">PoC gate</div><h2>운영 전 검증 체크리스트</h2><div class="grid">${["대표 업무 데이터셋과 정답 기준","API 대비 품질·환각 평가","첫 응답시간과 토큰/초","동시 사용자 부하와 큐잉","VRAM 최고 사용량·OOM","RAG 검색 정확도와 권한","장애 복구·백업·로그","개인정보·국외 이전·계약","라이선스·상업 이용 원문","실제 견적 기반 1/3년 TCO"].map(x=>`<label class="choice"><input type="checkbox"> ${x}</label>`).join("")}</div></section>
+ <section class="panel result-section"><details open><summary>점수·제외 규칙과 가정</summary><p class="small">가중치: ${Object.entries(r.weights).map(([k,v])=>`${k} ${v}%`).join(", ")}. 보안 필수조건은 API/외부 클라우드를 강제 제외합니다. 성능 범위는 보수적 0.6× / 표준 1.0× / 낙관적 1.35×이며 실제 벤치마크가 필요합니다.</p></details>
+ <details><summary>출처와 확인일</summary><ul class="source-list">${sources.map(s=>`<li><a href="${esc(s.url)}" target="_blank" rel="noreferrer">${esc(s.name)}</a> — ${esc(s.note)} (${DATA_DATE})</li>`).join("")}</ul></details>
+ <details><summary>중요 한계</summary><p class="small">본 결과는 일반화된 산식과 수정 가능한 참고값을 사용합니다. 모델 아키텍처별 KV 캐시, 서빙 엔진, 프롬프트, 양자화 품질, 국내 가격, API 약관은 달라질 수 있습니다. 확정 사양·견적·법률 자문이 아닙니다.</p></details></section>`;
+}
+const wizardSteps=[
+ {title:"어떤 업무를 가장 먼저 적용하나요?",desc:"여러 개를 선택할 수 있습니다.",render:()=>`<div class="wizard-options choices">${[["summary","문서 요약·번역"],["rag","사내 문서 RAG"],["chatbot","업무 챗봇"],["coding","코딩 보조"],["imageAnalysis","이미지 분석"],["videoAnalysis","동영상 분석"]].map(([v,l])=>`<label class="choice"><input type="checkbox" data-wset="useCases" value="${v}" ${state.workload.useCases.includes(v)?"checked":""}>${l}</label>`).join("")}</div>`},
+ {title:"처리할 데이터 형식은 무엇인가요?",desc:"영상은 프레임·음성·텍스트 파이프라인도 함께 비교합니다.",render:()=>`<div class="wizard-options choices">${[["text","텍스트"],["image","이미지"],["audio","음성"],["video","동영상"]].map(([v,l])=>`<label class="choice"><input type="checkbox" data-wset="modalities" value="${v}" ${state.workload.modalities.includes(v)?"checked":""}>${l}</label>`).join("")}</div>`},
+ {title:"예상 사용자 규모는 어느 정도인가요?",desc:"동시 사용자가 VRAM의 KV 캐시와 처리량에 영향을 줍니다.",render:()=>`<div class="grid grid-3">${wField("organization.employees","직원 수",1,100000)}${wField("organization.activeUsers","활성 사용자",1,100000)}${wField("organization.concurrentUsers","동시 사용자",1,10000)}</div>`},
+ {title:"하루 사용량을 알려주세요.",desc:"모르는 경우 기본값으로 시작해 PoC 로그로 보정하세요.",render:()=>`<div class="grid grid-3">${wField("workload.requestsPerUserDay","1인당 일 요청",1,10000)}${wField("workload.inputTokensPerRequest","입력 토큰/요청",10,2000000)}${wField("workload.outputTokensPerRequest","출력 토큰/요청",10,200000)}</div>`},
+ {title:"성능 목표는 무엇인가요?",desc:"긴 컨텍스트와 낮은 지연 목표는 비용과 VRAM을 늘립니다.",render:()=>`<div class="grid"><div class="field"><label>컨텍스트</label><select data-wpath="performance.contextTokens">${[8192,16384,32768,65536,131072].map(v=>`<option value="${v}" ${state.performance.contextTokens===v?"selected":""}>${v/1024}K</option>`)}</select></div><div class="field"><label>첫 응답</label><select data-wpath="performance.latencyTarget"><option value="fast" ${state.performance.latencyTarget==="fast"?"selected":""}>빠름</option><option value="normal" ${state.performance.latencyTarget==="normal"?"selected":""}>일반</option><option value="relaxed" ${state.performance.latencyTarget==="relaxed"?"selected":""}>여유</option></select></div></div>`},
+ {title:"외부 전송을 금지해야 하나요?",desc:"필수 보안 조건은 부적합한 외부 대안을 순위에서 제외합니다.",render:()=>`<div class="wizard-options"><label class="choice"><input type="checkbox" data-wpath="security.noExternalTransfer" ${state.security.noExternalTransfer?"checked":""}>외부 전송 금지</label><label class="choice"><input type="checkbox" data-wpath="security.networkIsolation" ${state.security.networkIsolation?"checked":""}>망분리 필수</label><label class="choice"><input type="checkbox" data-wpath="security.noOverseasTransfer" ${state.security.noOverseasTransfer?"checked":""}>국외 이전 금지</label></div>`},
+ {title:"내부 운영 역량은 어느 수준인가요?",desc:"운영 인력이 없으면 Local의 관리 부담을 추천 점수에 반영합니다.",render:()=>`<div class="wizard-options">${[["low","전담 인력 없음"],["medium","개발/IT 담당 보유"],["high","AI·인프라 운영 가능"]].map(([v,l])=>`<label class="choice"><input type="radio" name="ops" data-wpath="deployment.opsSkill" value="${v}" ${state.deployment.opsSkill===v?"checked":""}>${l}</label>`).join("")}</div>`},
+ {title:"무엇을 가장 우선하나요?",desc:"가중치와 점수는 결과에서 모두 확인할 수 있습니다.",render:()=>`<div class="wizard-options">${[["balanced","균형형"],["cost","비용 우선"],["security","보안 우선"],["performance","성능 우선"],["operations","운영 편의 우선"]].map(([v,l])=>`<label class="choice"><input type="radio" name="priority" data-wpath="modelPrefs.priorityPreset" value="${v}" ${state.modelPrefs.priorityPreset===v?"checked":""}>${l}</label>`).join("")}</div>`},
+ {title:"RAG 또는 파인튜닝이 필요한가요?",desc:"전체 사전학습은 범위에서 제외합니다.",render:()=>`<div class="wizard-options"><label class="choice"><input type="checkbox" data-wpath="deployment.rag" ${state.deployment.rag?"checked":""}>사내 문서 RAG</label><label class="choice"><input type="checkbox" data-wpath="deployment.finetune" ${state.deployment.finetune?"checked":""}>LoRA/QLoRA 파인튜닝</label></div>`},
+ {title:"입력이 완료되었습니다.",desc:"결과는 확정 견적이 아닌 PoC 후보입니다.",render:()=>`<div class="notice success"><b>현재 1순위: ${labels[recommendations().recommended]}</b><br>권장 VRAM ${vram().total.toFixed(1)}GB · 분석 신뢰도 ${confidence()}</div><p>‘종합 결과 보기’를 눌러 모델·HW·TCO·보안 제외 사유를 확인하세요.</p>`}
+];
+function wField(path,label,min,max){return`<div class="field"><label>${label}</label><input type="number" min="${min}" max="${max}" data-wpath="${path}" value="${get(state,path)}"></div>`}
+function renderWizard(){
+ const s=wizardSteps[wizardIndex];$("#wizardCount").textContent=`${wizardIndex+1} / ${wizardSteps.length}`;$("#wizardProgress").style.width=`${(wizardIndex+1)/wizardSteps.length*100}%`;
+ $("#wizardCard").innerHTML=`<div class="eyebrow">질문 ${wizardIndex+1}</div><h2>${s.title}</h2><p class="muted">${s.desc}</p>${s.render()}`;
+ $("#wizardPrev").disabled=wizardIndex===0;$("#wizardNext").textContent=wizardIndex===wizardSteps.length-1?"종합 결과 보기":"다음";
+ $("#wizardSummary").textContent=`${state.workload.modalities.join("·")} · 활성 ${state.organization.activeUsers}명 · 동시 ${state.organization.concurrentUsers}명 · ${state.modelPrefs.priorityPreset} · ${state.security.noExternalTransfer?"외부전송 금지":"외부전송 가능"}`;
+}
+function renderCatalog(){
+ $("#modelCatalogBody").innerHTML=models.slice(0,300).map((m,i)=>`<tr><td>${m.kind==="api"?"API":"Local"}</td><td>${esc(m.name)}<div class="small muted">${esc(m.id)}</div></td><td>${esc(m.mods.join(", "))}</td><td>${Number(m.context).toLocaleString()}</td><td><input type="number" step=".0001" min="0" value="${m.inPrice}" data-model="${i}" data-key="inPrice"></td><td><input type="number" step=".0001" min="0" value="${m.outPrice}" data-model="${i}" data-key="outPrice"></td><td>${esc(m.license)} / ${esc(m.commercial)}</td><td>${esc(m.verifiedAt)}</td></tr>`).join("");
+ $("#hwCatalogBody").innerHTML=hardware.map((h,i)=>`<tr><td>${esc(h.platform)}</td><td>${esc(h.name)}</td><td>${esc(h.memoryLabel)}</td><td>${h.power?`${h.power}W`:"-"}</td><td>${h.ram}GB+</td><td><input type="number" min="0" value="${h.priceMan}" data-hw="${i}" data-key="priceMan"></td><td>${esc(h.fit)}</td><td>${esc(h.source)} / ${esc(h.verifiedAt)}</td></tr>`).join("");
+}
+function renderAll(){syncForms();renderSide();renderResults();renderWizard()}
+function showView(id){$$(".view").forEach(v=>v.hidden=v.id!==id);$$(".tab").forEach(t=>t.setAttribute("aria-selected",String(t.dataset.view===id)));if(id==="resultsView")renderResults();if(id==="catalogView")renderCatalog();window.scrollTo({top:0,behavior:"smooth"})}
+function validateProject(x){
+ if(!x||x.schemaVersion!==SCHEMA)throw new Error("지원하지 않는 프로젝트 형식입니다.");
+ const clean=structuredClone(defaults);
+ ["workload","organization","performance","security","deployment","finance","modelPrefs"].forEach(k=>{if(x[k]&&typeof x[k]==="object")Object.keys(clean[k]).forEach(p=>{if(p in x[k]&&typeof x[k][p]===typeof clean[k][p])clean[k][p]=x[k][p]})});
+ clean.workload.modalities=clean.workload.modalities.filter(v=>["text","image","audio","video"].includes(v)).slice(0,4);clean.organization.employees=num(clean.organization.employees,1,100000);clean.organization.activeUsers=num(clean.organization.activeUsers,1,clean.organization.employees);clean.organization.concurrentUsers=num(clean.organization.concurrentUsers,1,clean.organization.activeUsers);return clean;
+}
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+function safeCsv(v){v=String(v??"");if(/^[=+\-@]/.test(v))v="'"+v;return`"${v.replaceAll('"','""')}"`}
+function exportCsv(){const c=costs(),r=recommendations(),rows=[["방식","점수","TCO_만원","자격","제외사유"],...Object.keys(labels).map(k=>[labels[k],r.scores[k].toFixed(1),({api:c.apiTco,onprem:c.onprem,cloud:c.cloud,hybrid:c.hybrid})[k].toFixed(0),r.excluded[k]?"제외":"검토 가능",r.reasons[k]])];download("local_llm_comparison.csv","\ufeff"+rows.map(x=>x.map(safeCsv).join(",")).join("\r\n"),"text/csv;charset=utf-8")}
+async function refreshOpenRouter(){
+ if(!confirm("OpenRouter에 모델 목록만 요청합니다. 프로젝트 입력값은 전송하지 않습니다. 계속할까요?"))return;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),10000),key=$("#openRouterKey").value.trim();
+ try{notify("OpenRouter 목록을 가져오는 중…");const headers=key?{Authorization:`Bearer ${key}`}:{};
+ const res=await fetch("https://openrouter.ai/api/v1/models?output_modalities=all",{headers,signal:controller.signal});if(!res.ok)throw new Error(`HTTP ${res.status}`);const json=await res.json();if(!Array.isArray(json.data))throw new Error("응답 형식 오류");
+ const remote=json.data.slice(0,300).map(m=>({kind:"api",id:String(m.id||"").slice(0,160),name:String(m.name||m.id||"").slice(0,160),params:0,mods:[...(m.architecture?.input_modalities||["text"]),(m.architecture?.output_modalities||[])].filter((v,i,a)=>["text","image","audio","video","embeddings","file"].includes(v)&&a.indexOf(v)===i),context:num(m.context_length,0,1e8),inPrice:num(m.pricing?.prompt,0,1)*1e6,outPrice:num(m.pricing?.completion,0,1)*1e6,license:"API 약관",commercial:"계약 확인",verifiedAt:new Date().toISOString().slice(0,10),source:"https://openrouter.ai/models"})).filter(m=>m.id&&m.name);
+ models=[...seedModels.filter(m=>m.kind==="local"),...remote];renderCatalog();renderAll();notify(`${remote.length}개 API 모델을 갱신했습니다.`)
+ }catch(e){notify(`갱신 실패: ${e.name==="AbortError"?"10초 시간 초과":e.message}. 내장 목록을 유지합니다.`)}finally{clearTimeout(timer);$("#openRouterKey").value=""}
+}
+document.addEventListener("input",e=>{
+ const el=e.target;
+ if(el.dataset.path)formToState(el);
+ if(el.dataset.set){const a=state.workload[el.dataset.set];el.checked?a.includes(el.value)||a.push(el.value):a.splice(a.indexOf(el.value),1);renderAll()}
+ if(el.dataset.wpath){let v=el.type==="checkbox"?el.checked:el.value;if(el.type==="number"||/contextTokens/.test(el.dataset.wpath))v=Number(v);set(state,el.dataset.wpath,v);renderAll()}
+ if(el.dataset.wset){const a=state.workload[el.dataset.wset];el.checked?a.includes(el.value)||a.push(el.value):a.splice(a.indexOf(el.value),1);renderAll()}
+ if(el.dataset.model){models[Number(el.dataset.model)][el.dataset.key]=num(el.value);renderResults()}
+ if(el.dataset.hw){hardware[Number(el.dataset.hw)][el.dataset.key]=num(el.value);renderAll()}
+});
+$$(".tab").forEach(t=>t.addEventListener("click",()=>showView(t.dataset.view)));$$("[data-go]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.go)));
+$("#wizardPrev").addEventListener("click",()=>{wizardIndex=Math.max(0,wizardIndex-1);renderWizard()});$("#wizardNext").addEventListener("click",()=>{if(wizardIndex<wizardSteps.length-1){wizardIndex++;renderWizard()}else showView("resultsView")});
+$("#newBtn").addEventListener("click",()=>{if(confirm("모든 입력을 기본값으로 되돌릴까요?")){state=structuredClone(defaults);wizardIndex=0;renderAll();showView("quickView")}});
+$("#saveBtn").addEventListener("click",()=>download("local_llm_project.json",JSON.stringify(state,null,2),"application/json"));
+$("#loadBtn").addEventListener("click",()=>{pendingImport="project";$("#fileInput").click()});
+$("#csvBtn").addEventListener("click",exportCsv);$("#printBtn").addEventListener("click",()=>window.print());
+$("#themeBtn").addEventListener("click",()=>{const dark=document.documentElement.dataset.theme==="dark";document.documentElement.dataset.theme=dark?"light":"dark";$("#themeBtn").textContent=dark?"어둡게":"밝게";try{localStorage.setItem("llmCalcTheme",dark?"light":"dark")}catch{}});
+$("#refreshModels").addEventListener("click",refreshOpenRouter);
+$("#exportCatalog").addEventListener("click",()=>download("local_llm_catalog.json",JSON.stringify({schemaVersion:SCHEMA,models,hardware,exportedAt:new Date().toISOString()},null,2),"application/json"));
+$("#importCatalog").addEventListener("click",()=>{pendingImport="catalog";$("#fileInput").click()});
+$("#fileInput").addEventListener("change",async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>3e6)throw new Error("파일이 3MB를 초과합니다.");const x=JSON.parse(await f.text());
+ if(pendingImport==="project"){state=validateProject(x);renderAll();notify("프로젝트를 불러왔습니다.")}else{if(x.schemaVersion!==SCHEMA||!Array.isArray(x.models)||!Array.isArray(x.hardware)||x.models.length>500||x.hardware.length>200)throw new Error("카탈로그 형식 또는 크기가 올바르지 않습니다.");models=x.models.map(m=>({...m,name:String(m.name||"").slice(0,160),id:String(m.id||"").slice(0,160),inPrice:num(m.inPrice),outPrice:num(m.outPrice),context:num(m.context,0,1e8)}));hardware=x.hardware.map(h=>({...h,name:String(h.name||"").slice(0,160),priceMan:num(h.priceMan),vram:num(h.vram,0,10000),power:num(h.power,0,100000)}));renderCatalog();renderAll();notify("카탈로그를 불러왔습니다.")}
+ }catch(err){notify(`불러오기 실패: ${err.message}`)}finally{e.target.value=""}});
+try{const theme=localStorage.getItem("llmCalcTheme");if(theme==="dark"){document.documentElement.dataset.theme="dark";$("#themeBtn").textContent="밝게"}}catch{}
+renderAll();renderCatalog();
+window.__LLM_CALC__={getState:()=>structuredClone(state),setState:x=>{state=validateProject(x);renderAll()},workload,vram,costs,recommendations,showView};
+</script>
+</body>
+</html>
