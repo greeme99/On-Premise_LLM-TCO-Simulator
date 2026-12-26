@@ -1528,6 +1528,7 @@ const baseScores = {
   hybrid:{cost:68,security:84,quality:88,speed:84,scale:82,ops:50,lockin:72}
 };
 const labels = {api:"상용 API", onprem:"온프레미스 Local", cloud:"클라우드 GPU", hybrid:"하이브리드"};
+const SENSITIVE_LEVELS = ["confidential", "personal"];
 const presetLabels = {balanced:"균형형", cost:"비용 우선", security:"보안 우선", performance:"성능 우선", operations:"운영 편의"};
 
 function recommendations() {
@@ -1562,7 +1563,8 @@ function recommendations() {
       s += raw * weights[metric] / 100;
     });
     if (state.deployment.opsSkill === "low" && k === "onprem") s -= 12;
-    if (state.security.dataLevel === "confidential" && k === "onprem") s += 7;
+    // 영업비밀/기밀·민감 개인정보는 사내 보관 선호를 같은 크기(+7)로 반영한다.
+    if (SENSITIVE_LEVELS.includes(state.security.dataLevel) && k === "onprem") s += 7;
     if (!speedOk && k === "onprem") s -= 8;
     scores[k] = Math.max(0, Math.min(100, s));
   });
@@ -2014,7 +2016,7 @@ const PLAYBOOKS = [{
       result:"상용 API·클라우드 GPU·하이브리드가 모두 보안 제외되고 1순위는 온프레미스 Local, 3년 6,735만원(RTX 5090 32GB 워크스테이션).",
       meaning:"외부로 한 건이라도 보내는 방식은 후보에서 빠집니다. 하이브리드도 일부 요청이 외부 API로 나가므로 제외됩니다.",
       decision:"비용 비교가 아니라 \"온프레미스를 얼마나 작게 시작할지\"가 질문이 됩니다. 모델 규모·동시 사용자부터 줄여 보세요.",
-      tips:["\"영업비밀/기밀\"은 온프레미스 점수에 +7이 붙습니다.", "망분리 환경은 모델·패키지 반입 절차(오프라인 설치)를 일정에 넣어야 합니다."],
+      tips:["\"영업비밀/기밀\"과 \"민감 개인정보\"는 온프레미스 점수에 +7이 붙습니다.", "망분리 환경은 모델·패키지 반입 절차(오프라인 설치)를 일정에 넣어야 합니다."],
       reference:"보안 제외 규칙은 앱의 용어·산식 화면과 사용자 설명서의 결과 해석 가이드에 있습니다.",
       expect:{recommended:"onprem", onprem:6735, hw:"RTX 5090 32GB 워크스테이션", excluded:["api","cloud","hybrid"]}},
     {id:"PB1-03", question:"전사로 넓혀 일 활성 300명·피크 동시 40명이 되면 서버는 얼마나 커지나?",
