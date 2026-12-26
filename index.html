@@ -1642,12 +1642,27 @@ function buildLineChartSvg(c) {
       <circle id="chartActiveDot" cx="${xAt(midIdx).toFixed(1)}" cy="${yAt(pts[midIdx].onprem).toFixed(1)}" r="5" fill="#4f46e5" stroke="#fff" stroke-width="2.5"/>
       <g id="chartHitGroup">${hitZones}</g>
     </svg>
-    <div class="chart-tooltip" id="chartTooltip" style="left:${(xAt(midIdx) / W * 100).toFixed(1)}%;top:${(yAt(pts[midIdx].onprem) / H * 100).toFixed(1)}%">
+    <div class="chart-tooltip" id="chartTooltip" ${tipPlacement(xAt(midIdx) / W * 100, yAt(pts[midIdx].onprem) / H * 100)}>
       <small>${pts[midIdx].month}개월 누적 TCO</small>
       <b>온프레미스 ${man(pts[midIdx].onprem)}</b>
       <small style="color:#db2777">상용 API ${man(pts[midIdx].api)}</small>
     </div>
   </div>`;
+}
+
+// 말풍선 위치: 점이 차트 위쪽(45% 위)이면 점 아래에, 좌우 끝(18%·82% 밖)이면 안쪽으로 붙여 머리글·바깥과 겹치지 않게 한다.
+function tooltipPlace(xPct, yPct) {
+  const below = yPct < 45;
+  const tx = xPct < 18 ? "0%" : xPct > 82 ? "-100%" : "-50%";
+  return {left: `${xPct.toFixed(1)}%`, top: `${yPct.toFixed(1)}%`, transform: `translate(${tx},${below ? "15%" : "-115%"})`, place: below ? "below" : "above"};
+}
+function tipPlacement(xPct, yPct) {
+  const p = tooltipPlace(xPct, yPct);
+  return `style="left:${p.left};top:${p.top};transform:${p.transform}" data-place="${p.place}"`;
+}
+function placeTooltip(tt, xPct, yPct) {
+  const p = tooltipPlace(xPct, yPct);
+  tt.style.left = p.left; tt.style.top = p.top; tt.style.transform = p.transform; tt.dataset.place = p.place;
 }
 
 function buildBarChartSvg(c) {
@@ -1966,8 +1981,7 @@ function renderResults() {
       $("#chartActiveDot").setAttribute("cx", x.toFixed(1));
       $("#chartActiveDot").setAttribute("cy", y.toFixed(1));
       const tt = $("#chartTooltip");
-      tt.style.left = `${(x / W * 100).toFixed(1)}%`;
-      tt.style.top = `${(y / H * 100).toFixed(1)}%`;
+      placeTooltip(tt, x / W * 100, y / H * 100);
       tt.innerHTML = `<small>${p.month}개월 누적 TCO</small><b>온프레미스 ${man(p.onprem)}</b><small style="color:#db2777">상용 API ${man(p.api)}</small>`;
     });
   }

@@ -476,6 +476,16 @@ function rec(id, kind, title, expected, actual, pass, opts = {}) {
     `권장 ${S.v.total.toFixed(0)}GB, HW ${S.c.hw.name}, 부족=${S.c.vramShort}`, S.c.vramShort && S.c.hw.name === 'Mac Studio M3 Ultra 256GB');
 
 
+  w = boot();
+  const tip0 = $(w, '#chartTooltip');
+  const top0 = parseFloat(tip0.style.top);
+  const hover = i => { const r = $(w, `#chartHitGroup rect[data-m="${i}"]`); r.dispatchEvent(new w.MouseEvent('mousemove', { bubbles: true })); return $(w, '#chartTooltip'); };
+  const lastIdx = snap(w).c.trajectory.length - 1;
+  const tL = hover(0).style.transform, tR = hover(lastIdx).style.transform;
+  rec('B-14', '경계', '누적 추이 말풍선이 머리글·차트 밖과 겹치지 않음', '점이 위쪽(45% 위)이면 말풍선을 점 아래로, 왼쪽·오른쪽 끝에서는 안쪽으로 붙임',
+    `처음 위치 top ${top0}% → ${tip0.dataset.place}, 0개월 ${tL}, ${lastIdx}개월 ${tR}`,
+    (top0 < 45 ? tip0.dataset.place === 'below' : tip0.dataset.place === 'above') && /^translate\(0%/.test(tL) && /^translate\(-100%/.test(tR), { screen: '대시보드 > 누적 TCO 추이' });
+
   // ───────── 플레이북·사용설명서 ─────────
   const VIEW_IDS = () => $$(w, '.view').map(v => v.id);
   w = boot();
