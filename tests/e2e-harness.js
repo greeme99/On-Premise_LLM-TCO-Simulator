@@ -376,6 +376,16 @@ function rec(id, kind, title, expected, actual, pass, opts = {}) {
   $(w, '#saveBtn').click();
   rec('E-16', '예외', '프로젝트 저장 파일에 API 키 없음', '저장 JSON에 키 문자열 없음', `포함=${w.downloads.at(-1).text.includes('sk-secret')}`, !w.downloads.at(-1).text.includes('sk-secret'));
 
+  const lv = {};
+  for (const level of ['internal', 'confidential', 'personal']) {
+    w = boot();
+    choose(w, '#q-security [data-path="security.dataLevel"]', level);
+    lv[level] = snap(w).r.scores.onprem;
+  }
+  rec('E-17', '예외', '민감 개인정보도 기밀과 같은 온프레미스 보정', '사내 한정 대비 영업비밀/기밀 +7, 민감 개인정보 +7',
+    `사내 ${lv.internal.toFixed(1)}, 기밀 ${lv.confidential.toFixed(1)}, 민감 개인정보 ${lv.personal.toFixed(1)}`,
+    near(lv.confidential - lv.internal, 7) && near(lv.personal - lv.internal, 7), { screen: '조건 입력 > 04 · 데이터 민감도' });
+
   // ───────── 경계 ─────────
   w = boot();
   nav(w, 'quickView');
