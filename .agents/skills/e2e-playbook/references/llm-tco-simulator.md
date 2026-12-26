@@ -19,11 +19,12 @@ e2e-playbook 범용 절차를 On-Premise LLM TCO Simulator(온프레미스·하�
 | 조건 입력 | `quickView` | `formToState`, `syncForms`, 오른쪽 실시간 요약 `renderSide` |
 | 가이드 진단 | `wizardView` | `wizardSteps`(6단계), `renderWizard`, `renderWizardSummary` |
 | HW·모델 시세 | `catalogView` | `renderCatalog`, `refreshOpenRouter`, 카탈로그 JSON 내보내기·불러오기(`validateCatalog`) |
+| 플레이북 | `playbookView` | 레지스트리 `PLAYBOOKS`(권·사례), `renderPlaybook`, `openPlaybookCase`(데모 열기, 입력이 있으면 확인 창) |
 | 용어·산식 | `glossaryView` | 정적 설명 |
-| 사용자 설명서 | `guideView` | 정적 설명 |
+| 사용자 설명서 | `guideView` | 정적 설명 + 레지스트리 `MANUAL_TOPICS`(화면별 사용법), `renderManual` |
 | 왼쪽 하단 도구 | — | 저장(JSON)·불러오기(`validateProject`)·CSV(`exportCsv`)·인쇄·입력 초기화 |
 
-화면은 URL이 없으므로 플레이북 메뉴 경로의 마지막 단계는 "메뉴 > 영역(예: 06 · Finance) > 칸 이름"으로 적고, 링크는 `data-go="<view id>"`로 연다.
+주소 해시 `#playbook`, `#playbook/PB1-03`(사례 조건 적용), `#manual`, `#dashboard`, `#input`, `#wizard`, `#catalog`, `#glossary`로 화면을 바로 연다. 화면은 라우트가 없으므로 플레이북 메뉴 경로의 마지막 단계는 "메뉴 > 영역(예: 06 · Finance) > 칸 이름"으로 적고, 링크는 `data-go="<view id>"`로 연다.
 
 ### 계산 규칙 (산출 기준)
 | 값 | 식 | 위치 |
@@ -76,7 +77,11 @@ e2e-playbook 범용 절차를 On-Premise LLM TCO Simulator(온프레미스·하�
 - [ ] 같은 입력이면 같은 결과(난수 없음). 시세 기준일(DATA_DATE)을 바꾸면 신뢰도 표시가 따라간다.
 - [ ] 플레이북 사례의 결과 수치는 하네스가 엔진으로 다시 계산해 확인한다.
 
-## 4. 플레이북 후보 (Playbook-01: 도입 방식 의사결정)
+## 4. 플레이북
+
+Playbook-01(도입 방식 의사결정) 8건 PB1-01~08이 `PLAYBOOKS`에 있다. 사례마다 `patch`(기본값 위에 덮어쓸 조건)와 `expect`(엔진 값)를 두고, 하네스가 데모 열기 → 엔진 재계산 → 결과 문구의 수치 포함 여부를 확인한다. 새 권(Playbook-02 …)은 `PLAYBOOKS`에 항목을 더하고, 사례 ID는 `PB2-01`처럼 전역 유일하게 붙인다.
+
+### Playbook-01 구성(처음 정한 후보)
 | 상황 | 화면 | 확인할 결과 |
 |---|---|---|
 | 중소 제조사 사내 RAG 챗봇 첫 도입(기본값) | 대시보드 | 1순위·3년 TCO·권장 HW |
