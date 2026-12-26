@@ -899,7 +899,7 @@ summary{cursor:pointer;font-weight:700;color:var(--text-strong)}
               <div class="field"><label>연 운영 인건비(만원)</label><input type="number" min="0" max="100000" data-path="finance.laborAnnualMan"></div>
               <div class="field"><label>HW 유지보수율(연 %)</label><input type="number" min="0" max="100" step=".1" data-path="finance.maintenanceRate"></div>
               <div class="field"><label>클라우드 GPU 시간당(USD)</label><input type="number" min="0" max="1000" step=".1" data-path="finance.cloudHourlyUsd"><small>A100 ~$2.1 / H100 ~$3.5 / H200 ~$4.8</small></div>
-              <div class="field"><label>월 클라우드 가동시간</label><input type="number" min="1" max="744" data-path="finance.cloudHoursMonth"></div>
+              <div class="field"><label>월 클라우드 가동시간</label><input type="number" min="1" max="744" data-path="finance.cloudHoursMonth"><small>인스턴스 1대 기준. 필요한 대수는 VRAM·속도·토큰량으로 자동 산정</small></div>
             </div>
           </div>
 
@@ -1389,12 +1389,12 @@ function vram() {
   };
 }
 
-function estimateTokPerSec(hw) {
+function estimateTokPerSec(hw, concurrent = state.organization.concurrentUsers) {
   const activeB = state.modelPrefs.architecture === "moe"
     ? Math.max(3, state.modelPrefs.parameterBillions * 0.22)
     : state.modelPrefs.parameterBillions;
   const qMult = state.modelPrefs.quantization === 4 ? 1.25 : state.modelPrefs.quantization === 5 ? 1.1 : state.modelPrefs.quantization === 8 ? 0.92 : 0.72;
-  const concPenalty = 1 + (Math.max(1, state.organization.concurrentUsers) - 1) * 0.22;
+  const concPenalty = 1 + (Math.max(1, concurrent) - 1) * 0.22;
   const raw = (hw.factor * 42) / (activeB / 14) * qMult / concPenalty;
   return Math.max(2, Math.round(raw));
 }
@@ -1426,6 +1426,27 @@ function pickOnpremHw(v) {
   const pool = samePlatform.length ? samePlatform : onprem;
   const hw = pool.reduce((a, b) => (b.vram > a.vram || (b.vram === a.vram && b.priceMan < a.priceMan)) ? b : a, pool[0]);
   return {hw, vramShort: true};
+}
+
+// 클라우드 GPU 인스턴스 수: VRAM으로 필요한 수, 속도 목표(동시 사용자를 나눠 받음)를 맞추는 수,
+// 월 출력 토큰을 가동시간 안에(이용률 50%) 처리하는 수 중 가장 큰 값. 최대 32대.
+const CLOUD_MAX_INSTANCES = 32, CLOUD_UTILIZATION = 0.5;
+function cloudPlan(v, w) {
+  const hw = hardware.find(h => h.platform === "cloud");
+  const conc = Math.max(1, state.organization.concurrentUsers);
+  if (!hw) return {n: 1, perInstanceUsers: conc, tokPerSec: 0, reason: "기본", capped: false};
+  let n = Math.max(1, Math.ceil(v.total / Math.max(1, hw.vram)));
+  let reason = n > 1 ? "VRAM" : "기본";
+  // 1대에 한 명만 받아도 속도 목표를 못 맞추면(모델이 너무 큼) 대수를 늘려도 소용없으므로 속도 기준 증설은 하지 않는다.
+  const speedReachable = meetsLatency(estimateTokPerSec(hw, 1));
+  while (speedReachable && n < CLOUD_MAX_INSTANCES && !meetsLatency(estimateTokPerSec(hw, Math.ceil(conc / n)))) { n++; reason = "속도 목표"; }
+  const per = Math.ceil(conc / n);
+  const hours = Math.max(1, num(state.finance.cloudHoursMonth, 1, 744));
+  const capacity = estimateTokPerSec(hw, per) * per * 3600 * hours * CLOUD_UTILIZATION;
+  const byTokens = Math.ceil(w.output / Math.max(1, capacity));
+  if (byTokens > n) { n = Math.min(CLOUD_MAX_INSTANCES, byTokens); reason = "월 출력 토큰"; }
+  const perFinal = Math.ceil(conc / n);
+  return {n, perInstanceUsers: perFinal, tokPerSec: estimateTokPerSec(hw, perFinal), reason: speedReachable ? reason : `${reason} · 속도 목표 미달`, capped: n >= CLOUD_MAX_INSTANCES, speedReachable};
 }
 
 function apiCandidate() {
@@ -1469,7 +1490,8 @@ function costs() {
   const onprem = onpremCapex + onpremAnnualOpex * years;
 
   // Cloud GPU
-  const cloudMonthly = (state.finance.cloudHourlyUsd * state.finance.cloudHoursMonth * fx / 10000) * vatMult;
+  const cp = cloudPlan(v, w);
+  const cloudMonthly = (state.finance.cloudHourlyUsd * state.finance.cloudHoursMonth * fx / 10000) * vatMult * cp.n;
   const cloudCapex = (300 + (state.deployment.rag ? 180 : 0) + (state.deployment.finetune ? 200 : 0)) * vatMult;
   const cloudAnnualOps = laborAnnual * 0.65;
   const cloud = cloudCapex + cloudMonthly * months + cloudAnnualOps * years;
@@ -1508,7 +1530,7 @@ function costs() {
   return {
     apiMonthly, apiTco, apiSetup, apiAnnualOps,
     onprem, onpremCapex, onpremAnnualOpex, electricity, maintenanceAnnual, laborAnnual, hwPrice, setupBase,
-    cloud, cloudCapex, cloudMonthly,
+    cloud, cloudCapex, cloudMonthly, cloudPlan: cp,
     hybrid, hybridCapex, hybridAnnualOpex,
     hw, api, tokPerSec, totalTokens, trajectory, breakevenText, vramShort: pick.vramShort, needVram: v.total
   };
@@ -1756,9 +1778,9 @@ function renderResults() {
   ];
 
   const hwRows = hws.map(h => {
-    const tps = estimateTokPerSec(h);
+    const tps = h.platform === "cloud" ? c.cloudPlan.tokPerSec : estimateTokPerSec(h);
     const ok = meetsLatency(tps);
-    const badge = h.platform === "cloud" ? '<span class="pill info">클라우드</span>' : ok ? '<span class="pill ok">속도 적합</span>' : '<span class="pill warn">저속 주의</span>';
+    const badge = h.platform === "cloud" ? `<span class="pill info">클라우드 ${c.cloudPlan.n}대</span>` : ok ? '<span class="pill ok">속도 적합</span>' : '<span class="pill warn">저속 주의</span>';
     return `<tr>
       <td><b>${esc(h.name)}</b><div class="small muted">${esc(h.memoryLabel)} · ${h.ram}GB RAM</div></td>
       <td class="number"><b>${tps} tok/s</b></td>
@@ -1771,7 +1793,7 @@ function renderResults() {
     const isRec = r.recommended === k;
     const isEx = r.excluded[k];
     const status = isRec ? '<span class="pill ok">1순위 추천</span>' : isEx ? '<span class="pill no">보안 제외</span>' : '<span class="pill violet">검토 가능</span>';
-    const sub = k === "api" ? `월 API ${man(c.apiMonthly)}` : k === "onprem" ? `${esc(c.hw.name)}` : k === "cloud" ? `월 GPU ${man(c.cloudMonthly)}` : `Local ${state.deployment.localShare}%`;
+    const sub = k === "api" ? `월 API ${man(c.apiMonthly)}` : k === "onprem" ? `${esc(c.hw.name)}` : k === "cloud" ? `월 GPU ${man(c.cloudMonthly)} · ${c.cloudPlan.n}대` : `Local ${state.deployment.localShare}%`;
     return `<tr>
       <td><b>${labels[k]}</b><div class="small muted">${sub}</div></td>
       <td class="number"><b>${man(tcos[k])}</b></td>
@@ -2097,7 +2119,7 @@ const MANUAL_TOPICS = [
     path:[{label:"대시보드", go:"resultsView"}],
     steps:["위쪽 분석 기간(1·3·5년)과 우선순위 프리셋을 고릅니다.", "KPI 4개(1순위·월 토큰·권장 VRAM·100만 토큰당 단가)를 읽습니다.", "누적 추이/방식 비교 버튼으로 차트를 바꿉니다.", "TCO 비교표에서 보안 제외·검토 가능 상태를 확인합니다."],
     terms:[["TCO","총소유비용: 초기 투자 + 기간 동안의 운영비"], ["손익분기","온프레미스 누적 비용이 API 누적 비용보다 작아지는 달"]],
-    knowledge:["최적 HW는 권장 VRAM을 담는 후보 중 속도 목표를 만족하는 최저가입니다.", "담을 HW가 없으면 맨 위에 VRAM 부족 경고가 뜹니다."]},
+    knowledge:["최적 HW는 권장 VRAM을 담는 후보 중 속도 목표를 만족하는 최저가입니다.", "담을 HW가 없으면 맨 위에 VRAM 부족 경고가 뜹니다.", "클라우드 GPU는 VRAM·속도 목표·월 출력 토큰으로 필요한 대수를 정해(최대 32대) 비교표에 대수와 함께 보여 줍니다."]},
   {id:"M-02", title:"조건 입력", purpose:"업무량·성능·보안·구축 범위·재무 가정·모델을 자세히 정합니다. 바꾸는 즉시 모든 지표가 다시 계산됩니다.",
     path:[{label:"조건 입력", go:"quickView"}],
     steps:["01~07 영역을 위에서부터 채웁니다.", "오른쪽 실시간 요약에서 토큰·VRAM·1순위를 확인합니다.", "빨간 테두리가 생기면 안내된 범위로 고칩니다(비운 칸은 이전 값으로 계산)."],
