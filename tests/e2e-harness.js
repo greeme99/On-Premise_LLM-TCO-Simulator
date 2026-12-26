@@ -19,7 +19,7 @@ function boot(opts = {}) {
   const vc = new VirtualConsole();
   vc.on('jsdomError', e => errors.push(String(e.message || e)));
   const dom = new JSDOM(html, {
-    runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, url: 'https://example.test/On-Premise_LLM-TCO-Simulator/',
+    runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc, url: 'https://example.test/On-Premise_LLM-TCO-Simulator/' + (opts.hash || ''),
     beforeParse(w) {
       // jsdom에 없는 브라우저 API 흉내
       if (!w.structuredClone) w.structuredClone = v => w.JSON.parse(w.JSON.stringify(v));
@@ -30,7 +30,6 @@ function boot(opts = {}) {
       w.confirms = [];
       w.confirm = m => { w.confirms.push(m); return w.confirmAnswer !== false; };
       w.fetch = opts.fetch || (() => Promise.reject(new Error('network down')));
-      if (opts.hash) w.location.hash = opts.hash;
     },
   });
   const w = dom.window;
@@ -89,7 +88,7 @@ async function loadFile(w, mode, name, text) {
 
 function rec(id, kind, title, expected, actual, pass, opts = {}) {
   if (smokeOnly && !opts.smoke) return;
-  results.push({ id, kind, title, expected, actual: String(actual), status: pass ? 'Pass' : 'Fail', smoke: !!opts.smoke });
+  results.push({ id, kind, title, expected, actual: String(actual), status: pass ? 'Pass' : 'Fail', smoke: !!opts.smoke, screen: opts.screen || '' });
 }
 
 (async () => {
@@ -257,7 +256,7 @@ function rec(id, kind, title, expected, actual, pass, opts = {}) {
     !imgField.hidden && near(S.v.total - v0, 4.6) && S.wl.images === 50 * 22);
 
   w = boot();
-  const views = ['quickView', 'wizardView', 'catalogView', 'glossaryView', 'guideView', 'resultsView'];
+  const views = ['quickView', 'wizardView', 'catalogView', 'playbookView', 'glossaryView', 'guideView', 'resultsView'];
   const navOk = views.map(v => { nav(w, v); return visibleView(w) === v && $(w, `.nav-item[data-view="${v}"]`).getAttribute('aria-selected') === 'true'; });
   rec('N-22', '정상', '왼쪽 메뉴 화면 전환', '메뉴마다 해당 화면 하나만 보이고 aria-selected=true', navOk.map((o, i) => `${views[i]}:${o ? 'OK' : 'X'}`).join(' '), navOk.every(Boolean), { smoke: true });
 
@@ -469,6 +468,102 @@ function rec(id, kind, title, expected, actual, pass, opts = {}) {
   S = snap(w);
   rec('B-12', '경계', 'Apple 선택 + 담을 수 없는 모델(235B·8bit)', 'Apple 안에서 가장 큰 Mac Studio 256GB로 가정, VRAM 부족 경고',
     `권장 ${S.v.total.toFixed(0)}GB, HW ${S.c.hw.name}, 부족=${S.c.vramShort}`, S.c.vramShort && S.c.hw.name === 'Mac Studio M3 Ultra 256GB');
+
+
+  // ───────── 플레이북·사용설명서 ─────────
+  const VIEW_IDS = () => $$(w, '.view').map(v => v.id);
+  w = boot();
+  nav(w, 'playbookView');
+  const cards = $$(w, '#pbGrid .pb-card');
+  rec('G-01', '플레이북', '플레이북 메뉴 열기', 'Playbook-01 카드 8개, 카드마다 "데모 열기", 참고 자료 링크',
+    `화면 ${visibleView(w)}, 카드 ${cards.length}, 데모 버튼 ${$$(w, '#pbGrid [data-pb-open]').length}, 출처 ${$$(w, '#pbSources a').length}, 배지 ${txt(w, '#navPbCount')}`,
+    visibleView(w) === 'playbookView' && cards.length === 8 && $$(w, '#pbGrid [data-pb-open]').length === 8 && $$(w, '#pbSources a').length >= 3 && txt(w, '#navPbCount') === '8',
+    { smoke: true, screen: '왼쪽 메뉴 > 플레이북' });
+
+  const pbs = A(w).playbooks(), topics = A(w).manualTopics();
+  const allPaths = [...pbs.flatMap(b => b.cases.flatMap(c => c.path)), ...topics.flatMap(t => t.path)];
+  const viewIds = VIEW_IDS();
+  const badGo = allPaths.filter(p => !viewIds.includes(p.go));
+  const domGo = [...$$(w, '#pbGrid [data-go]'), ...$$(w, '#manualGrid [data-go]')].map(b => b.dataset.go).filter(g => !viewIds.includes(g));
+  rec('G-02', '플레이북', '메뉴 경로 링크 검증', '레지스트리·화면의 모든 경로 링크가 실제 화면(view)으로 이어짐',
+    `경로 ${allPaths.length}개, 없는 화면 ${badGo.length + domGo.length}개${badGo.length ? ` (${badGo.map(p => p.go).join(',')})` : ''}`, badGo.length === 0 && domGo.length === 0 && allPaths.length > 0,
+    { screen: '플레이북·사용설명서 경로' });
+
+  const ids = [...pbs.flatMap(b => b.cases.map(c => c.id)), ...topics.map(t => t.id)];
+  rec('G-03', '플레이북', '사례·주제 ID 전역 유일', 'PB1-01~08, M-01~07 중복 없음', `${ids.length}개, 고유 ${new Set(ids).size}개`, ids.length === new Set(ids).size && ids.length === 15,
+    { screen: '레지스트리' });
+
+  nav(w, 'guideView');
+  const mt = $$(w, '#manualGrid .manual-topic');
+  const mtOk = mt.every(t => t.querySelector('h3') && t.querySelector('.manual-path button') && t.querySelectorAll('ol li').length >= 1);
+  const catBtn = $$(w, '#manualGrid .manual-path button').filter(b => b.dataset.go === 'catalogView')[0];
+  if (catBtn) catBtn.click();
+  rec('G-04', '플레이북', '사용설명서 화면별 사용법 7주제', '주제마다 목적·메뉴 경로·사용법·용어, 경로 버튼으로 해당 화면 이동',
+    `주제 ${mt.length}개, 형식 ${mtOk ? 'OK' : '누락'}, "HW·모델 시세" 경로 클릭 → ${visibleView(w)}`, mt.length === 7 && mtOk && visibleView(w) === 'catalogView',
+    { screen: '사용자 설명서 > 화면별 사용법' });
+
+  w = boot();
+  nav(w, 'quickView');
+  type(w, '#activeUsers', 77, true);
+  nav(w, 'playbookView');
+  w.confirmAnswer = false;
+  $(w, '[data-pb-open="PB1-02"]').click();
+  const keep = snap(w).s.organization.activeUsers === 77 && visibleView(w) === 'playbookView' && w.confirms.length === 1;
+  w.confirmAnswer = true;
+  $(w, '[data-pb-open="PB1-02"]').click();
+  rec('G-05', '플레이북', '입력한 조건이 있을 때 데모 열기', '바꿀지 먼저 묻고, 취소하면 입력·화면 그대로, 확인하면 데모 조건 적용',
+    `취소 후 유지=${keep}, 확인 후 활성 ${snap(w).s.organization.activeUsers}명·망분리 ${snap(w).s.security.networkIsolation}, 화면 ${visibleView(w)}`,
+    keep && snap(w).s.organization.activeUsers === 35 && snap(w).s.security.networkIsolation === true && visibleView(w) === 'resultsView',
+    { screen: '플레이북 > 데모 열기' });
+
+  w = boot({ hash: '#playbook/PB1-03' });
+  const hashOk = visibleView(w) === 'resultsView' && snap(w).s.organization.concurrentUsers === 40;
+  const w3 = boot({ hash: '#manual' });
+  rec('G-06', '플레이북', '주소로 바로 열기(#playbook/PB1-03, #manual)', '사례 조건이 적용된 대시보드, 사용자 설명서 화면',
+    `#playbook/PB1-03 → ${visibleView(w)} 동시 ${snap(w).s.organization.concurrentUsers}명, #manual → ${visibleView(w3)}`, hashOk && visibleView(w3) === 'guideView',
+    { smoke: true, screen: '주소 해시' });
+
+  const banner = txt(w, '#demoBanner');
+  const back = $(w, '#demoBanner [data-go="playbookView"]');
+  if (back) back.click();
+  const backView = visibleView(w);
+  nav(w, 'quickView');
+  type(w, '#requests', 30, true);
+  rec('G-07', '플레이북', '데모 안내 줄과 돌아가기', '대시보드 위 "플레이북 데모 PB1-03" 줄, "플레이북으로" → 플레이북, 조건을 고치면 안내 줄 사라짐',
+    `"${banner.slice(0, 30)}…", 돌아가기 → ${backView}, 수정 뒤 안내 줄 ${$(w, '#demoBanner') ? '남음' : '없음'}`,
+    banner.includes('PB1-03') && backView === 'playbookView' && !$(w, '#demoBanner'), { screen: '대시보드 > 데모 안내' });
+
+  // 사례별: 데모 열기 → 엔진 재계산 값 = 사례 결과 문구의 수치
+  const labelsKo = { api: '상용 API', onprem: '온프레미스', cloud: '클라우드 GPU', hybrid: '하이브리드' };
+  const fmt = (k, v) => k === 'vram' ? `${v.toLocaleString('ko-KR')}GB` : k === 'tokPerSec' ? `${v} tok/s` : ['apiTco', 'onprem', 'hybrid', 'hwPrice'].includes(k) ? `${v.toLocaleString('ko-KR')}만원` : k === 'recommended' ? labelsKo[v] : String(v);
+  function compareExpect(S, exp, text) {
+    const bad = [];
+    const actual = { recommended: S.r.recommended, apiTco: Math.round(S.c.apiTco), onprem: Math.round(S.c.onprem), hybrid: Math.round(S.c.hybrid), hwPrice: Math.round(S.c.hwPrice),
+      hw: S.c.hw.name, tokPerSec: S.c.tokPerSec, vram: +S.v.total.toFixed(1), breakevenText: S.c.breakevenText, vramShort: !!S.c.vramShort,
+      excluded: Object.keys(S.r.excluded).filter(k => S.r.excluded[k]), confidence: S.conf };
+    for (const [k, v] of Object.entries(exp)) {
+      const a = actual[k];
+      if (JSON.stringify(a) !== JSON.stringify(v)) bad.push(`${k}: 엔진 ${JSON.stringify(a)} ≠ 사례 ${JSON.stringify(v)}`);
+      else if (!['excluded', 'vramShort'].includes(k) && !text.includes(fmt(k, v))) bad.push(`${k}: 결과 문구에 "${fmt(k, v)}" 없음`);
+    }
+    return bad;
+  }
+  for (const c of pbs[0].cases) {
+    w = boot();
+    nav(w, 'playbookView');
+    $(w, `[data-pb-open="${c.id}"]`).click();
+    S = { ...snap(w), conf: txt(w, '#sideConfidence') };
+    let bad = compareExpect(S, c.expect, c.result);
+    for (const cmp of c.compare || []) {
+      const wc = boot();
+      wc.eval(`state = validateProject(deepMerge(structuredClone(defaults), ${JSON.stringify(cmp.patch)})); renderAll();`);
+      bad = bad.concat(compareExpect({ ...snap(wc), conf: '' }, cmp.expect, c.result).map(b => `비교안 ${b}`));
+    }
+    rec(c.id, '플레이북', c.question, `데모 열기 → 대시보드, 결과: ${c.result}`,
+      bad.length ? bad.join(' / ') : `화면 ${visibleView(w)}, 1순위 ${S.r.recommended}, ${S.c.hw.name} ${S.c.tokPerSec} tok/s, VRAM ${S.v.total.toFixed(1)}GB, 온프레미스 ${Math.round(S.c.onprem)}, API ${Math.round(S.c.apiTco)}`,
+      bad.length === 0 && visibleView(w) === 'resultsView' && txt(w, '#demoBanner').includes(c.id),
+      { smoke: c.id === 'PB1-05', screen: c.path.map(p => p.label).join(' > ') });
+  }
 
   process.stdout.write(JSON.stringify({ file: path.basename(file), smoke: smokeOnly, results, errors }, null, 2));
 })().catch(e => {

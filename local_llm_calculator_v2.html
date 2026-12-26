@@ -628,6 +628,23 @@ details{border-top:1px solid var(--border-subtle);padding:12px 0}
 details:first-child{border-top:0}
 summary{cursor:pointer;font-weight:700;color:var(--text-strong)}
 .source-list{columns:2;column-gap:24px;font-size:13px;padding-left:18px}
+/* Playbook & Manual */
+.pb-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.pb-card{display:flex;flex-direction:column;gap:8px}
+.pb-card h3{margin:0;font-size:15.5px;line-height:1.45;color:var(--text-strong)}
+.pb-card dl{display:grid;grid-template-columns:76px 1fr;gap:6px 10px;margin:0;font-size:13px}
+.pb-card dt{color:var(--muted);font-weight:700}
+.pb-card dd{margin:0}
+.pb-card ol,.pb-card ul,.manual-topic ol,.manual-topic ul{margin:0;padding-left:18px;list-style:revert}
+.pb-result{background:var(--primary-soft);border-radius:12px;padding:10px 12px;font-size:13px}
+.pb-path,.manual-path{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:12.5px}
+.pb-path button,.manual-path button{border:0;background:none;color:var(--primary);padding:0;font-weight:650;text-decoration:underline;text-underline-offset:2px}
+.pb-path .sep,.manual-path .sep{color:var(--muted)}
+.pb-actions{display:flex;justify-content:flex-end;margin-top:auto}
+.manual-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.manual-topic h3{margin:4px 0 6px}
+.demo-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:920px){.pb-grid,.manual-grid{grid-template-columns:1fr}.pb-card dl{grid-template-columns:1fr}}
 .source-list li{break-inside:avoid;margin-bottom:6px}
 .muted{color:var(--muted)}
 .small{font-size:12.5px}
@@ -692,6 +709,11 @@ summary{cursor:pointer;font-weight:700;color:var(--text-strong)}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
         <span>HW·모델 시세</span>
         <span class="nav-badge" id="navHwCount">16</span>
+      </button>
+      <button class="nav-item" role="tab" aria-selected="false" data-view="playbookView">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>플레이북</span>
+        <span class="nav-badge" id="navPbCount">8</span>
       </button>
       <button class="nav-item" role="tab" aria-selected="false" data-view="glossaryView">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
@@ -963,6 +985,27 @@ summary{cursor:pointer;font-weight:700;color:var(--text-strong)}
       </div>
     </section>
 
+    <!-- View: Playbook (registry PLAYBOOKS) -->
+    <section id="playbookView" class="view" role="tabpanel" hidden>
+      <div class="page-head" style="margin-bottom:16px">
+        <div>
+          <div class="greeting">Field Playbook 🧭</div>
+          <h1 id="pbTitle">플레이북</h1>
+          <p class="sub" id="pbSummary"></p>
+        </div>
+        <div class="row">
+          <button class="btn" type="button" data-go="guideView">사용자 설명서</button>
+          <button class="btn primary" type="button" data-go="resultsView">대시보드</button>
+        </div>
+      </div>
+      <div class="notice" style="margin-bottom:16px" id="pbNotice"></div>
+      <div class="pb-grid" id="pbGrid"></div>
+      <details class="panel" style="margin-top:16px">
+        <summary>참고 자료</summary>
+        <ul class="source-list" id="pbSources"></ul>
+      </details>
+    </section>
+
     <!-- View 5: Glossary -->
     <section id="glossaryView" class="view" role="tabpanel" hidden>
       <div class="page-head" style="margin-bottom:16px">
@@ -1044,6 +1087,7 @@ summary{cursor:pointer;font-weight:700;color:var(--text-strong)}
                 <tr><td><b>조건 입력</b></td><td>업무 유형, 사용량, 성능·보안, 전력·PUE·VAT, 모델 규모·양자화 등 모든 변수 상세 조정</td></tr>
                 <tr><td><b>가이드 진단</b></td><td>6단계 질문에 답하며 빠르게 기본 시나리오와 1순위 추천 방식을 도출</td></tr>
                 <tr><td><b>HW·모델 시세</b></td><td>2026-12 완본체 HW 시세(16종)와 API/Local 모델 단가를 표에서 직접 수정 및 갱신</td></tr>
+                <tr><td><b>플레이북</b></td><td>도입 상황별 사례 8건: 현장 질문 → 조건 → 결과 → 판단. "데모 열기"로 사례 조건을 그대로 불러옴</td></tr>
                 <tr><td><b>용어·산식</b></td><td>VRAM, KV 캐시, CapEx/OpEx, 프롬프트 캐싱, tok/s 등 내부 계산 공식 확인</td></tr>
               </tbody>
             </table>
@@ -1062,6 +1106,15 @@ summary{cursor:pointer;font-weight:700;color:var(--text-strong)}
           </ul>
         </article>
       </div>
+
+      <!-- Screen-by-screen manual (registry MANUAL_TOPICS) -->
+      <article class="panel" style="margin-bottom:16px" id="manualTopics">
+        <div class="panel-head">
+          <div class="panel-title"><span>화면별 사용법</span></div>
+          <span class="pill info" id="manualCount"></span>
+        </div>
+        <div class="manual-grid" id="manualGrid"></div>
+      </article>
 
       <!-- Result Interpretation & Data Tools -->
       <div class="glossary-grid" style="margin-bottom:16px">
@@ -1272,6 +1325,7 @@ function formToState(el) {
     v = Number(v);
   }
   set(state, p, v);
+  activeDemo = null;
   if (p === "performance.availability") {
     state.workload.workingDaysMonth = v === "always" ? 30 : 22;
   }
@@ -1714,7 +1768,9 @@ function renderResults() {
       ? ["텍스트·이미지", "VLM 비전 인코더", "벡터 RAG 검색", "LLM 최종 응답"]
       : ["사용자 질의", "임베딩·벡터 검색", "재순위화(Rerank)", "Local LLM 응답"];
 
+  const demo = activeDemo && pbCases().find(x => x.id === activeDemo);
   $("#resultsContent").innerHTML = `
+    ${demo ? `<div class="notice demo-banner" id="demoBanner"><span><b>플레이북 데모 ${esc(demo.id)}</b> · ${esc(demo.question)}</span><button class="btn" type="button" data-go="playbookView">플레이북으로</button></div>` : ""}
     ${c.vramShort ? `<div class="notice warning" id="vramShortNotice" role="alert"><b>VRAM 부족:</b> 권장 VRAM ${v.total.toFixed(1)}GB를 담는 단일 온프레미스 HW가 카탈로그에 없습니다. 가장 큰 ${esc(c.hw.name)}(${c.hw.vram}GB)로 비용을 가정했으니 다중 노드 구성, 더 낮은 양자화, 작은 모델을 검토하세요.</div>` : ""}
     <!-- 4 KPI Summary Cards -->
     <section class="kpi-grid">
@@ -1914,6 +1970,215 @@ function renderResults() {
       tt.innerHTML = `<small>${p.month}개월 누적 TCO</small><b>온프레미스 ${man(p.onprem)}</b><small style="color:#db2777">상용 API ${man(p.api)}</small>`;
     });
   }
+}
+
+// ───────── 플레이북·사용설명서 레지스트리 (데이터만 추가하면 화면이 늘어난다) ─────────
+// path: [{label, go}] — go는 실제 view id(링크 검증 테스트 대상). patch: defaults 위에 덮어쓸 조건.
+// expect: 하네스(tests/e2e-harness.js)가 patch로 엔진을 다시 계산해 result 문구의 수치와 맞는지 확인한다.
+const PLAYBOOKS = [{
+  id: "playbook-01", code: "Playbook-01",
+  title: "Playbook-01 · 도입 방식 의사결정",
+  summary: "사내 LLM을 상용 API로 쓸지, 서버를 살지, 섞을지 정할 때 자주 나오는 8가지 현장 질문입니다. 각 사례의 \"데모 열기\"를 누르면 그 조건이 그대로 입력되고 대시보드가 열립니다.",
+  audience: "AX 추진 담당, IT·인프라 담당, 구매·재무 검토자",
+  notice: "수치는 2026-12 내장 카탈로그(HW 16종·API 3종)와 기본 재무 가정(환율 1,350원, 전기 165원/kWh, 인건비 1,500만원/년)으로 앱이 계산한 값입니다. 연습용 시나리오이며 실제 도입 전에는 공급사 견적과 PoC 측정으로 바꿔 넣으세요.",
+  cases: [
+    {id:"PB1-01", question:"사내 문서 RAG 챗봇을 35명이 쓰려 한다. 상용 API와 서버 구매 중 무엇이 맞나?",
+      path:[{label:"대시보드", go:"resultsView"}, {label:"구축 방식별 TCO 비교표", go:"resultsView"}],
+      setup:"기본값 그대로(일 활성 35명·동시 6명, 요청 25건/일, 24B·4bit·32K, RAG 켬, 3년).", patch:{},
+      steps:["데모 열기를 누른다.", "KPI 1번(1순위·TCO)과 4번(100만 토큰당 단가)을 본다.", "아래 TCO 비교표에서 온프레미스와 상용 API의 3년 금액을 비교한다."],
+      result:"1순위 상용 API, 3년 TCO 1,421만원(월 4.7만원). 온프레미스는 RTX 5090 32GB 워크스테이션(24 tok/s)으로 6,735만원, 손익분기는 분석 기간 내 없음.",
+      meaning:"월 토큰 7,315만 개 수준에서는 API 사용료보다 서버 구매비와 운영 인건비(연 1,500만원)가 훨씬 큽니다.",
+      decision:"보안 제약이 없으면 API로 PoC를 시작하고, 사용량이 몇 배로 늘거나 데이터 반출이 막히면 다시 계산합니다.",
+      tips:["온프레미스 비용의 대부분은 HW가 아니라 인건비입니다. 기존 인력으로 운영 가능하면 인건비를 줄여 다시 보세요.", "캐시 적중률(기본 30%)은 시스템·RAG 프롬프트가 고정일수록 높아집니다."],
+      reference:"API 단가는 OpenRouter 공개 목록(GPT-4.1 Mini $0.4/$1.6 per 1M) 기준입니다.",
+      expect:{recommended:"api", apiTco:1421, onprem:6735, hw:"RTX 5090 32GB 워크스테이션", tokPerSec:24, breakevenText:"분석 기간 내 없음"}},
+    {id:"PB1-02", question:"설계 도면·영업비밀 문서라 망분리가 필수다. 남는 선택지는?",
+      path:[{label:"조건 입력", go:"quickView"}, {label:"04 · Security", go:"quickView"}, {label:"망분리 필수", go:"quickView"}],
+      setup:"PB1-01 조건 + 데이터 민감도 \"영업비밀/기밀\", 보안 필수조건 \"망분리 필수\".", patch:{security:{networkIsolation:true, dataLevel:"confidential"}},
+      steps:["데모 열기를 누른다.", "TCO 비교표의 상태 열에서 \"보안 제외\"를 확인한다.", "적합도 점수 아래 경고에서 제외 사유를 읽는다."],
+      result:"상용 API·클라우드 GPU·하이브리드가 모두 보안 제외되고 1순위는 온프레미스 Local, 3년 6,735만원(RTX 5090 32GB 워크스테이션).",
+      meaning:"외부로 한 건이라도 보내는 방식은 후보에서 빠집니다. 하이브리드도 일부 요청이 외부 API로 나가므로 제외됩니다.",
+      decision:"비용 비교가 아니라 \"온프레미스를 얼마나 작게 시작할지\"가 질문이 됩니다. 모델 규모·동시 사용자부터 줄여 보세요.",
+      tips:["\"영업비밀/기밀\"은 온프레미스 점수에 +7이 붙습니다.", "망분리 환경은 모델·패키지 반입 절차(오프라인 설치)를 일정에 넣어야 합니다."],
+      reference:"보안 제외 규칙은 앱의 용어·산식 화면과 사용자 설명서의 결과 해석 가이드에 있습니다.",
+      expect:{recommended:"onprem", onprem:6735, hw:"RTX 5090 32GB 워크스테이션", excluded:["api","cloud","hybrid"]}},
+    {id:"PB1-03", question:"전사로 넓혀 일 활성 300명·피크 동시 40명이 되면 서버는 얼마나 커지나?",
+      path:[{label:"조건 입력", go:"quickView"}, {label:"02 · Scale", go:"quickView"}, {label:"피크 동시 사용자", go:"quickView"}],
+      setup:"PB1-01 조건 + 직원 800명, 일 활성 300명, 피크 동시 40명(24B Dense 유지).", patch:{organization:{employees:800, activeUsers:300, concurrentUsers:40}},
+      steps:["데모 열기를 누른다.", "VRAM 퍼널에서 KV 캐시 비중을 본다.", "KPI 3번의 최적 HW와 속도를 확인한다."],
+      result:"권장 VRAM 105.5GB(KV 캐시가 대부분), 속도 목표 18 tok/s를 맞추는 최저가 HW는 2× H200 NVL 서버 (282GB), 19 tok/s·1억 500만원. 온프레미스 3년 19,010만원, 상용 API 2,712만원.",
+      meaning:"동시 사용자가 늘면 가중치가 아니라 KV 캐시가 메모리를 키웁니다. 속도 목표까지 맞추려면 HW 등급이 두 단계 뛰어오릅니다.",
+      decision:"동시 사용자 추정이 맞는지 먼저 확인하고(보통 활성의 10~20%), 모델을 MoE로 바꾸는 안(PB1-04)과 비교합니다.",
+      tips:["피크 동시 사용자는 로그인 수가 아니라 같은 순간 생성 중인 요청 수입니다.", "컨텍스트를 32K→16K로 줄여도 KV 캐시가 절반이 됩니다."],
+      reference:"KV 캐시 메모리 관리는 vLLM(PagedAttention) 문서에 설명돼 있습니다.",
+      expect:{recommended:"api", vram:105.5, hw:"2× H200 NVL 서버 (282GB)", tokPerSec:19, onprem:19010, apiTco:2712}},
+    {id:"PB1-04", question:"같은 300명 규모에서 MoE 모델(32B급)로 바꾸면 비용과 속도는?",
+      path:[{label:"조건 입력", go:"quickView"}, {label:"07 · Model & Hardware", go:"quickView"}, {label:"모델 구조", go:"quickView"}],
+      setup:"PB1-03 조건 + 모델 규모 32B, 모델 구조 MoE.", patch:{organization:{employees:800, activeUsers:300, concurrentUsers:40}, modelPrefs:{parameterBillions:32, architecture:"moe"}},
+      steps:["데모 열기를 누른다.", "VRAM 퍼널과 KPI 3번을 PB1-03과 비교한다.", "TCO 비교표에서 온프레미스 금액을 비교한다."],
+      result:"권장 VRAM 92.9GB, RTX PRO 6000 Blackwell 96GB 한 대로 29 tok/s. 온프레미스 3년 8,818만원(PB1-03의 19,010만원 대비 절반 이하).",
+      meaning:"MoE는 전체 가중치는 메모리에 올리지만 토큰마다 일부만 계산해 속도가 빠르고 KV 캐시 계수도 작습니다.",
+      decision:"품질 평가(사내 질문 세트)에서 MoE가 Dense와 비슷하면 MoE + 워크스테이션급으로 시작합니다.",
+      tips:["MoE 속도는 활성 파라미터(약 22%)로 계산하지만 메모리는 전체 규모로 잡습니다.", "MoE 모델은 같은 B라도 서빙 엔진 지원 여부를 먼저 확인하세요."],
+      reference:"Qwen3 30B-A3B 같은 MoE 모델은 Hugging Face 모델 카드에 활성 파라미터가 표기돼 있습니다.",
+      expect:{vram:92.9, hw:"RTX PRO 6000 Blackwell 96GB", tokPerSec:29, onprem:8818}},
+    {id:"PB1-05", question:"전사 1,500명이 매일 40건씩 쓰면 언제 서버가 API보다 싸지나?",
+      path:[{label:"대시보드", go:"resultsView"}, {label:"KPI 4 · 손익분기", go:"resultsView"}],
+      setup:"직원 3,000명, 일 활성 1,500명, 동시 40명, 요청 40건/일, 32B MoE.", patch:{organization:{employees:3000, activeUsers:1500, concurrentUsers:40}, workload:{requestsPerUserDay:40}, modelPrefs:{parameterBillions:32, architecture:"moe"}},
+      steps:["데모 열기를 누른다.", "누적 TCO 추이에서 실선(온프레미스)과 점선(API)이 만나는 지점을 본다.", "KPI 4번의 손익분기 개월을 확인한다."],
+      result:"상용 API 월 324.9만원, 3년 12,945만원. 온프레미스(RTX PRO 6000 Blackwell 96GB)는 8,818만원으로 16개월 차 손익분기. 1순위는 하이브리드(11,112만원).",
+      meaning:"월 토큰이 50억 개를 넘으면 사용료가 서버 구매·운영비를 16개월 만에 넘어섭니다.",
+      decision:"16개월이 HW 내용연수(보통 3~5년)보다 충분히 짧으므로 온프레미스나 하이브리드 도입을 검토합니다. 우선순위를 \"비용 우선\"으로 바꿔 1순위가 바뀌는지도 봅니다.",
+      tips:["손익분기는 CapEx 차액 ÷ 월 운영비 차액입니다. 사용량 증가 추세를 함께 보세요.", "하이브리드 Local 비율(기본 65%)을 올리면 API 비용이 줄어듭니다."],
+      reference:"클라우드 GPU 시세(RunPod·Lambda·AWS)는 HW·모델 시세 화면의 출처에서 확인할 수 있습니다.",
+      expect:{recommended:"hybrid", apiTco:12945, onprem:8818, hybrid:11112, breakevenText:"16개월 차 손익분기", hw:"RTX PRO 6000 Blackwell 96GB"}},
+    {id:"PB1-06", question:"공급사 견적(1,300만원)을 받았고 경영진 보고는 VAT 포함 금액으로 해야 한다.",
+      path:[{label:"조건 입력", go:"quickView"}, {label:"06 · Finance", go:"quickView"}, {label:"결과 금액에 VAT 포함", go:"quickView"}],
+      setup:"PB1-01 조건 + 사용자 HW 견적 1,300만원, VAT 포함.", patch:{finance:{userHardwareQuoteMan:1300, includeVat:true}},
+      steps:["데모 열기를 누른다.", "KPI 4번의 신뢰도와 상단의 \"VAT 포함\" 표시를 확인한다.", "권장 HW TOP 5에서 견적이 선택 HW 행에만 붙었는지 본다.", "CSV로 비교표를 내려받아 보고서에 붙인다."],
+      result:"HW 도입비 1,430만원(견적 × 1.1), 온프레미스 3년 7,173만원, 상용 API 1,473만원, 분석 신뢰도 높음.",
+      meaning:"견적을 넣으면 카탈로그 추정치 대신 실제 금액으로 계산하고 신뢰도가 올라갑니다. VAT는 HW·구축·API·클라우드·전력에 붙고 인건비에는 붙지 않습니다.",
+      decision:"보고서에는 VAT 포함 여부와 견적 날짜를 함께 적습니다.",
+      tips:["견적은 선택된 HW(카탈로그 최적 후보)에만 적용됩니다. 다른 기종 견적이면 시세 표의 해당 행 가격을 고치세요."],
+      reference:"부가세 반영 범위는 사용자 설명서 FAQ에 있습니다.",
+      expect:{hwPrice:1430, onprem:7173, apiTco:1473, confidence:"높음"}},
+    {id:"PB1-07", question:"검사 이미지(하루 400장)를 보고 요약하는 기능을 더하면 무엇이 달라지나?",
+      path:[{label:"조건 입력", go:"quickView"}, {label:"01 · Workload", go:"quickView"}, {label:"처리 모달리티 · 이미지", go:"quickView"}],
+      setup:"PB1-01 조건 + 업무 \"이미지 분석\", 모달리티 텍스트·이미지, 일 이미지 400건.", patch:{workload:{modalities:["text","image"], useCases:["rag","imageAnalysis"], imagesPerDay:400}},
+      steps:["데모 열기를 누른다.", "VRAM 퍼널의 런타임·멀티모달 칸을 본다.", "권장 서빙 파이프라인이 \"VLM 비전 인코더\"로 바뀌었는지 확인한다."],
+      result:"권장 VRAM 35.1GB로 32GB 카드를 넘어 RTX PRO 6000 Blackwell 96GB(39 tok/s)가 최적. 온프레미스 3년 8,818만원, 상용 API 1,506만원(월 이미지 8,800건 포함).",
+      meaning:"비전 인코더 버퍼(+4GB)만으로 한 단계 큰 HW가 필요해질 수 있습니다.",
+      decision:"이미지 해상도·장수를 줄이거나, 이미지 분석만 API로 돌리는 하이브리드를 비교합니다.",
+      tips:["텍스트만 고르면 이미지·음성·영상 비용은 0입니다. 실제로 쓰는 모달리티만 체크하세요."],
+      reference:"멀티모달 모델 후보는 HW·모델 시세 화면의 모달리티 열에서 확인합니다.",
+      expect:{vram:35.1, hw:"RTX PRO 6000 Blackwell 96GB", tokPerSec:39, onprem:8818, apiTco:1506}},
+    {id:"PB1-08", question:"400B급 초대형 모델을 그대로 올릴 수 있나?",
+      path:[{label:"조건 입력", go:"quickView"}, {label:"07 · Model & Hardware", go:"quickView"}, {label:"양자화 정밀도", go:"quickView"}],
+      setup:"PB1-01 조건 + 모델 규모 400B, 16-bit(FP16).", patch:{modelPrefs:{parameterBillions:400, quantization:16}},
+      steps:["데모 열기를 누른다.", "대시보드 맨 위 \"VRAM 부족\" 경고를 읽는다.", "조건 입력 07에서 양자화를 8-bit, 4-bit로 바꿔 KPI 3번을 다시 본다."],
+      result:"권장 VRAM 1,333.6GB로 가장 큰 8× H200 HGX 노드 (1.1TB)도 모자라 VRAM 부족 경고. 8-bit로 낮추면 777.2GB로 8× H200 HGX 노드 (1.1TB)에, 4-bit면 499GB로 4× H200 NVL 서버 (564GB)에 들어갑니다.",
+      meaning:"초대형 모델은 양자화 없이는 단일 노드에 올라가지 않습니다. 앱은 가장 큰 HW로 비용을 가정하고 경고만 띄웁니다.",
+      decision:"업무 품질이 허락하면 70~235B(MoE 포함)로 낮추고, 꼭 400B가 필요하면 다중 노드 견적을 따로 받습니다.",
+      tips:["양자화를 낮추면 속도도 오르지만 품질 저하를 사내 평가 세트로 꼭 확인하세요."],
+      reference:"H200 메모리(141GB HBM3e)와 HGX 구성은 NVIDIA 자료를 참고했습니다.",
+      expect:{vramShort:true, vram:1333.6, hw:"8× H200 HGX 노드 (1.1TB)"},
+      compare:[{patch:{modelPrefs:{parameterBillions:400, quantization:8}}, expect:{vramShort:false, vram:777.2, hw:"8× H200 HGX 노드 (1.1TB)"}},
+               {patch:{modelPrefs:{parameterBillions:400, quantization:4}}, expect:{vramShort:false, vram:499, hw:"4× H200 NVL 서버 (564GB)"}}]}
+  ],
+  sources: [
+    {title:"vLLM 문서 (PagedAttention·서빙)", url:"https://docs.vllm.ai/"},
+    {title:"Qwen 모델 카드 (MoE 활성 파라미터)", url:"https://huggingface.co/Qwen"},
+    {title:"NVIDIA H200 / HGX", url:"https://developer.nvidia.com/blog/nvidia-h200-tensor-core-gpus-and-nvidia-tensorrt-llm-set-mlperf-llm-inference-records/"},
+    {title:"OpenRouter 모델·단가 목록", url:"https://openrouter.ai/models"},
+    {title:"클라우드 GPU 시세 (RunPod)", url:"https://www.runpod.io/pricing"},
+    {title:"한국전력 산업용 전기요금", url:"https://cyber.kepco.co.kr"}
+  ]
+}];
+
+const MANUAL_TOPICS = [
+  {id:"M-01", title:"대시보드", purpose:"현재 조건의 1순위 도입 방식, 4개 방식의 TCO, 권장 VRAM과 HW를 한 화면에서 봅니다.",
+    path:[{label:"대시보드", go:"resultsView"}],
+    steps:["위쪽 분석 기간(1·3·5년)과 우선순위 프리셋을 고릅니다.", "KPI 4개(1순위·월 토큰·권장 VRAM·100만 토큰당 단가)를 읽습니다.", "누적 추이/방식 비교 버튼으로 차트를 바꿉니다.", "TCO 비교표에서 보안 제외·검토 가능 상태를 확인합니다."],
+    terms:[["TCO","총소유비용: 초기 투자 + 기간 동안의 운영비"], ["손익분기","온프레미스 누적 비용이 API 누적 비용보다 작아지는 달"]],
+    knowledge:["최적 HW는 권장 VRAM을 담는 후보 중 속도 목표를 만족하는 최저가입니다.", "담을 HW가 없으면 맨 위에 VRAM 부족 경고가 뜹니다."]},
+  {id:"M-02", title:"조건 입력", purpose:"업무량·성능·보안·구축 범위·재무 가정·모델을 자세히 정합니다. 바꾸는 즉시 모든 지표가 다시 계산됩니다.",
+    path:[{label:"조건 입력", go:"quickView"}],
+    steps:["01~07 영역을 위에서부터 채웁니다.", "오른쪽 실시간 요약에서 토큰·VRAM·1순위를 확인합니다.", "빨간 테두리가 생기면 안내된 범위로 고칩니다(비운 칸은 이전 값으로 계산)."],
+    terms:[["피크 동시 사용자","같은 순간 답을 생성 중인 요청 수. KV 캐시·속도에 직결"], ["캐시 적중률","반복되는 시스템·RAG 프롬프트가 할인(75%)되는 비율"]],
+    knowledge:["보안 필수조건을 하나라도 켜면 API·클라우드·하이브리드가 제외됩니다.", "가용성을 24×7로 바꾸면 월 가동일이 30일로 바뀝니다."]},
+  {id:"M-03", title:"가이드 진단", purpose:"6단계 질문에 답하며 기본 시나리오와 1순위 방식을 빠르게 얻습니다.",
+    path:[{label:"가이드 진단", go:"wizardView"}],
+    steps:["업무 → 사용자 규모 → 사용량 → 보안 → 우선순위 순서로 답합니다.", "아래 요약 줄에서 입력이 반영됐는지 봅니다.", "마지막 단계의 \"대시보드 결과 보기\"로 이동합니다."],
+    terms:[["활성 사용자","하루 한 번 이상 쓰는 사람 수"]],
+    knowledge:["진단 답은 조건 입력 화면과 같은 값을 바꿉니다."]},
+  {id:"M-04", title:"HW·모델 시세", purpose:"완본체 HW 시세와 API 단가를 고치거나 불러와 계산 기준을 바꿉니다.",
+    path:[{label:"HW·모델 시세", go:"catalogView"}],
+    steps:["표의 시세(만원)·단가($/1M) 칸을 고칩니다.", "\"카탈로그 JSON\"으로 내보내고 \"카탈로그 불러오기\"로 다시 씁니다.", "필요하면 OpenRouter 시세 갱신(확인 후 모델 목록만 요청)을 누릅니다."],
+    terms:[["성능 계수","메모리 대역폭 기반 속도 배수(RTX 4090 = 1.0)"], ["완본체","GPU + CPU·RAM·보드·파워·저장장치를 포함한 실제 구축 가격"]],
+    knowledge:["형식이 틀린 카탈로그 파일은 문제 행 번호와 함께 거부되고 기존 표가 유지됩니다.", "API 키는 저장하지 않습니다."]},
+  {id:"M-05", title:"용어·산식", purpose:"VRAM·KV 캐시·TCO·프롬프트 캐싱·tok/s 계산식을 확인합니다.",
+    path:[{label:"용어·산식", go:"glossaryView"}],
+    steps:["궁금한 지표의 카드를 펼쳐 계산식을 읽습니다."],
+    terms:[["B","Billion(10억) 파라미터. 70B = 700억"], ["MoE","일부 전문가만 계산하는 구조. 메모리는 전체, 속도는 활성 파라미터 기준"]],
+    knowledge:["속도 목표 기준: 빠름 40+, 일반 18+, 여유 8+ tok/s."]},
+  {id:"M-06", title:"플레이북", purpose:"현장 질문별 사례를 읽고 \"데모 열기\"로 같은 조건을 바로 계산해 봅니다.",
+    path:[{label:"플레이북", go:"playbookView"}],
+    steps:["질문이 비슷한 사례 카드를 고릅니다.", "\"데모 열기\"를 누릅니다(입력한 조건이 있으면 바꿀지 먼저 묻습니다).", "대시보드 위쪽 데모 안내 줄의 \"플레이북으로\" 버튼으로 돌아옵니다."],
+    terms:[["데모 열기","사례 조건을 기본값 위에 덮어써 계산"]],
+    knowledge:["사례 수치는 내장 카탈로그 기준입니다. 시세 표를 고쳤다면 값이 달라집니다."]},
+  {id:"M-07", title:"저장·내보내기", purpose:"조건을 JSON으로 저장·불러오고, 비교표 CSV와 인쇄용 보고서를 만듭니다.",
+    path:[{label:"대시보드", go:"resultsView"}, {label:"왼쪽 아래 도구", go:"resultsView"}],
+    steps:["\"저장\"으로 local_llm_project.json을 내려받습니다.", "\"불러오기\"로 다시 엽니다. 범위 밖 값은 고쳐서 불러오고 몇 개를 고쳤는지 알려 줍니다.", "\"CSV\"로 4개 방식 비교표를, \"인쇄\"로 PDF 보고서를 만듭니다."],
+    terms:[["UTF-8 BOM","엑셀에서 한글이 깨지지 않게 하는 CSV 머리표"]],
+    knowledge:["파일은 PC에만 저장되고 서버로 보내지 않습니다."]}
+];
+
+let activeDemo = null;
+const pbCases = () => PLAYBOOKS.flatMap(b => b.cases);
+const deepMerge = (a, b) => { Object.keys(b || {}).forEach(k => { if (b[k] && typeof b[k] === "object" && !Array.isArray(b[k])) deepMerge(a[k], b[k]); else a[k] = structuredClone(b[k]); }); return a; };
+const stateKey = x => JSON.stringify({...x, updatedAt: 0});
+const pathHtml = (path, cls) => `<nav class="${cls}" aria-label="메뉴 경로">${path.map((p, i) => `${i ? '<span class="sep" aria-hidden="true">›</span>' : ""}<button type="button" data-go="${esc(p.go)}">${esc(p.label)}</button>`).join("")}</nav>`;
+
+function renderPlaybook() {
+  const b = PLAYBOOKS[0];
+  $("#pbTitle").textContent = b.title;
+  $("#pbSummary").textContent = `${b.summary} 대상: ${b.audience}.`;
+  $("#pbNotice").textContent = b.notice;
+  if ($("#navPbCount")) $("#navPbCount").textContent = b.cases.length;
+  $("#pbGrid").innerHTML = b.cases.map(c => `
+    <article class="panel pb-card" id="${esc(c.id)}">
+      <div class="row" style="gap:8px"><span class="pill violet">${esc(c.id)}</span></div>
+      <h3>${esc(c.question)}</h3>
+      ${pathHtml(c.path, "pb-path")}
+      <dl>
+        <dt>준비</dt><dd>${esc(c.setup)}</dd>
+        <dt>진행</dt><dd><ol>${c.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol></dd>
+      </dl>
+      <div class="pb-result"><b>결과</b> · ${esc(c.result)}</div>
+      <dl>
+        <dt>의미</dt><dd>${esc(c.meaning)}</dd>
+        <dt>의사결정</dt><dd>${esc(c.decision)}</dd>
+        <dt>현장 착안점</dt><dd><ul>${c.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul></dd>
+        <dt>참고</dt><dd class="small muted">${esc(c.reference)}</dd>
+      </dl>
+      <div class="pb-actions"><button class="btn primary" type="button" data-pb-open="${esc(c.id)}">데모 열기</button></div>
+    </article>`).join("");
+  $("#pbSources").innerHTML = b.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noreferrer">${esc(s.title)}</a></li>`).join("");
+}
+
+function renderManual() {
+  $("#manualCount").textContent = `${MANUAL_TOPICS.length}개 화면`;
+  $("#manualGrid").innerHTML = MANUAL_TOPICS.map(t => `
+    <section class="manual-topic" id="${esc(t.id)}">
+      <span class="pill info">${esc(t.id)}</span>
+      <h3>${esc(t.title)}</h3>
+      <p class="small muted" style="margin:0 0 6px">${esc(t.purpose)}</p>
+      ${pathHtml(t.path, "manual-path")}
+      <ol class="small">${t.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
+      <ul class="small">${t.terms.map(([a, b]) => `<li><b>${esc(a)}</b>: ${esc(b)}</li>`).join("")}${t.knowledge.map(k => `<li>${esc(k)}</li>`).join("")}</ul>
+    </section>`).join("");
+}
+
+function openPlaybookCase(id) {
+  const c = pbCases().find(x => x.id === id);
+  if (!c) return false;
+  const dirty = stateKey(state) !== stateKey(defaults);
+  if (dirty && !confirm(`지금 입력한 조건을 ${c.id} 데모 조건으로 바꿉니다. 지금 조건을 남기려면 취소한 뒤 왼쪽 아래 "저장"을 누르세요. 계속할까요?`)) return false;
+  state = validateProject(deepMerge(structuredClone(defaults), c.patch));
+  wizardIndex = 0;
+  activeDemo = c.id;
+  renderAll();
+  showView("resultsView");
+  notify(`${c.id} 데모 조건을 열었습니다.`);
+  return true;
+}
+
+const HASH_VIEWS = {"#playbook":"playbookView", "#manual":"guideView", "#dashboard":"resultsView", "#input":"quickView", "#wizard":"wizardView", "#catalog":"catalogView", "#glossary":"glossaryView"};
+function openFromHash() {
+  const h = (location.hash || "").split("/")[0];
+  const pb = location.hash.match(/^#playbook\/(PB\d-\d{2})$/);
+  if (pb && openPlaybookCase(pb[1])) return;
+  if (HASH_VIEWS[h]) showView(HASH_VIEWS[h]);
 }
 
 const wizardSteps = [
@@ -2170,6 +2435,8 @@ document.addEventListener("change", e => {
 });
 
 document.addEventListener("click", e => {
+  const pbBtn = e.target.closest("[data-pb-open]");
+  if (pbBtn) { openPlaybookCase(pbBtn.dataset.pbOpen); return; }
   const cm = e.target.closest("[data-chartmode]");
   if (cm) { mainChartMode = cm.dataset.chartmode; renderResults(); return; }
   const nav = e.target.closest("[data-view]");
@@ -2187,6 +2454,7 @@ $("#newBtn").addEventListener("click", () => {
   if (confirm("모든 입력을 2026 현실화 기본값으로 되돌릴까요?")) {
     state = structuredClone(defaults);
     wizardIndex = 0;
+    activeDemo = null;
     renderAll();
     showView("resultsView");
   }
@@ -2205,6 +2473,7 @@ $("#fileInput").addEventListener("change", async e => {
     const x = JSON.parse(await f.text());
     if (pendingImport === "project") {
       state = validateProject(x);
+      activeDemo = null;
       renderAll();
       notify(lastFixCount ? `프로젝트를 불러왔습니다. 허용 범위를 벗어난 값 ${lastFixCount}개는 기본값이나 범위 안 값으로 바꿨습니다.` : "프로젝트를 불러왔습니다.");
     } else {
@@ -2221,8 +2490,12 @@ $("#fileInput").addEventListener("change", async e => {
   }
 });
 
+renderPlaybook();
+renderManual();
 renderAll();
-window.__LLM_CALC__ = { getState: () => structuredClone(state), setState: x => { state = validateProject(x); renderAll(); }, workload, vram, costs, recommendations, showView };
+openFromHash();
+window.addEventListener("hashchange", openFromHash);
+window.__LLM_CALC__ = { getState: () => structuredClone(state), setState: x => { state = validateProject(x); renderAll(); }, workload, vram, costs, recommendations, showView, openPlaybookCase, playbooks: () => structuredClone(PLAYBOOKS), manualTopics: () => structuredClone(MANUAL_TOPICS), confidence };
 </script>
 </body>
 </html>
