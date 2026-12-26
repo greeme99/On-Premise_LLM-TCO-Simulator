@@ -659,7 +659,8 @@ summary{cursor:pointer;font-weight:700;color:var(--text-strong)}
   .sticky{position:static}
 }
 @media(max-width:920px){
-  .app-shell{grid-template-columns:1fr;padding:12px}
+  .app-shell{grid-template-columns:minmax(0,1fr);padding:12px}
+  .sidebar,.main-area{min-width:0}
   .sidebar{position:static;min-height:auto}
   .nav-list{flex-direction:row;overflow:auto;padding-bottom:4px}
   .nav-item{white-space:nowrap;width:auto}
@@ -1771,7 +1772,7 @@ function renderResults() {
   const demo = activeDemo && pbCases().find(x => x.id === activeDemo);
   $("#resultsContent").innerHTML = `
     ${demo ? `<div class="notice demo-banner" id="demoBanner"><span><b>플레이북 데모 ${esc(demo.id)}</b> · ${esc(demo.question)}</span><button class="btn" type="button" data-go="playbookView">플레이북으로</button></div>` : ""}
-    ${c.vramShort ? `<div class="notice warning" id="vramShortNotice" role="alert"><b>VRAM 부족:</b> 권장 VRAM ${v.total.toFixed(1)}GB를 담는 단일 온프레미스 HW가 카탈로그에 없습니다. 가장 큰 ${esc(c.hw.name)}(${c.hw.vram}GB)로 비용을 가정했으니 다중 노드 구성, 더 낮은 양자화, 작은 모델을 검토하세요.</div>` : ""}
+    ${c.vramShort ? `<div class="notice warning" id="vramShortNotice" role="alert"><b>VRAM 부족:</b> 권장 VRAM ${v.total.toFixed(1)}GB를 담는 단일 온프레미스 HW가 카탈로그에 없습니다. 가장 큰 ${esc(c.hw.name)}, ${c.hw.vram.toLocaleString("ko-KR")}GB로 비용을 가정했으니 다중 노드 구성, 더 낮은 양자화, 작은 모델을 검토하세요.</div>` : ""}
     <!-- 4 KPI Summary Cards -->
     <section class="kpi-grid">
       <article class="kpi-card">

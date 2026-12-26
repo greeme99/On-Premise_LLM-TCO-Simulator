@@ -453,6 +453,12 @@ function rec(id, kind, title, expected, actual, pass, opts = {}) {
     rec('B-10', '경계', '사본 local_llm_calculator_v2.html = index.html', '두 파일 내용 동일', same ? '동일' : '다름', same);
   }
 
+  // 920px 이하: 메뉴 줄이 길어도 화면이 가로로 넘치지 않게(그리드 칸 최소 폭 0)
+  const css = [...html.matchAll(/@media\(max-width:920px\)\{([\s\S]*?)\n\}/g)].map(m => m[1]).join('\n');
+  rec('B-13', '경계', '좁은 화면(920px 이하) 가로 넘침 방지', 'app-shell 1열을 minmax(0,1fr)로, 사이드바·본문 min-width 0',
+    css.includes('minmax(0,1fr)') && /\.sidebar,\.main-area\{min-width:0\}/.test(css) ? '규칙 있음' : '규칙 없음',
+    css.includes('grid-template-columns:minmax(0,1fr)') && /\.sidebar,\.main-area\{min-width:0\}/.test(css), { screen: 'CSS 반응형' });
+
   w = boot();
   nav(w, 'quickView');
   const sb0 = snap(w).c.setupBase;
