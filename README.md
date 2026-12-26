@@ -48,8 +48,27 @@
 ```text
 On-Premise_LLM-TCO-Simulator/
 ├── index.html                    # GitHub Pages 배포용 메인 앱 (단일 파일)
-├── local_llm_calculator_v2.html  # 동일 버전 백업/독립 실행 파일
+├── local_llm_calculator_v2.html  # 동일 버전 백업/독립 실행 파일 (index.html과 항상 같게 유지)
+├── docs/E2E_시나리오북.md         # E2E 시나리오(정상·예외·경계)와 결함 조치 기록
+├── tests/                        # jsdom E2E 하네스, 결과 판정, 시나리오 북 생성기
+├── .agents/skills/e2e-playbook/  # E2E 점검·플레이북 스킬(앱 프로필: references/llm-tco-simulator.md)
+├── .github/workflows/e2e.yml     # PR·main 푸시 E2E + 배포 후 스모크
 └── README.md
+```
+
+---
+
+## ✅ E2E 테스트
+
+```bash
+# 저장소 밖 빈 폴더에 jsdom 설치 (한 번만)
+npm install --prefix /tmp/harness jsdom@24.1.3
+# 시나리오 실행 → 판정 → 시나리오 북 다시 만들기
+NODE_PATH=/tmp/harness/node_modules node tests/e2e-harness.js index.html > /tmp/result.json
+node tests/check-results.js /tmp/result.json
+node tests/make-scenario-book.js /tmp/result.json > docs/E2E_시나리오북.md
+# index.html을 고쳤으면 사본도 맞춤
+cp index.html local_llm_calculator_v2.html
 ```
 
 ---

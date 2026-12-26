@@ -547,6 +547,8 @@ input:focus,select:focus{
   box-shadow:0 0 0 3px rgba(79,70,229,0.14);
 }
 input[type="range"]{width:100%;accent-color:var(--primary)}
+input[aria-invalid="true"]{border-color:var(--danger)!important;box-shadow:0 0 0 3px var(--danger-bg)!important}
+.field-msg{display:block;color:var(--danger);font-size:11.5px;margin-top:4px}
 .choices{display:flex;gap:8px;flex-wrap:wrap}
 .choice{
   display:flex;align-items:center;gap:7px;
@@ -836,7 +838,7 @@ summary{cursor:pointer;font-weight:700;color:var(--text-strong)}
             <div class="eyebrow">03 · Performance</div><h2>품질과 응답 목표</h2>
             <div class="grid-3">
               <div class="field"><label>컨텍스트 길이</label><select data-path="performance.contextTokens"><option value="8192">8K</option><option value="16384">16K</option><option value="32768">32K</option><option value="65536">64K</option><option value="131072">128K</option></select></div>
-              <div class="field"><label>체감 속도 목표</label><select data-path="performance.latencyTarget"><option value="fast">빠름 (45+ tok/s, &lt;2초)</option><option value="normal">일반 (20+ tok/s, 2~5초)</option><option value="relaxed">여유 (10+ tok/s, 5초+)</option></select></div>
+              <div class="field"><label>체감 속도 목표</label><select data-path="performance.latencyTarget"><option value="fast">빠름 (40+ tok/s, &lt;2초)</option><option value="normal">일반 (18+ tok/s, 2~5초)</option><option value="relaxed">여유 (8+ tok/s, 5초+)</option></select></div>
               <div class="field"><label>가용성·전력 가동</label><select data-path="performance.availability"><option value="business">업무시간 (연 2,000h)</option><option value="extended">확장 업무 (연 4,200h)</option><option value="always">24×7 상시 (연 8,760h)</option></select></div>
             </div>
           </div>
@@ -859,7 +861,7 @@ summary{cursor:pointer;font-weight:700;color:var(--text-strong)}
               <div class="field"><span class="label">기능 범위</span><div class="choices"><label class="choice"><input type="checkbox" data-path="deployment.rag">RAG 구축</label><label class="choice"><input type="checkbox" data-path="deployment.finetune">LoRA/QLoRA 파인튜닝</label></div></div>
               <div class="field"><label>내부 운영 역량</label><select data-path="deployment.opsSkill"><option value="low">전담 인력 없음</option><option value="medium">개발/IT 담당 보유</option><option value="high">AI·인프라 운영 가능</option></select></div>
               <div class="field"><label>우선순위 프리셋</label><select data-path="modelPrefs.priorityPreset"><option value="balanced">균형형</option><option value="cost">비용 우선</option><option value="security">보안 우선</option><option value="performance">성능 우선</option><option value="operations">운영 편의 우선</option></select></div>
-              <div class="field"><label>Local 처리 비율(하이브리드): <b id="localShareOut">60%</b></label><input type="range" min="20" max="90" step="5" data-path="deployment.localShare"></div>
+              <div class="field"><label>Local 처리 비율(하이브리드): <b id="localShareOut">65%</b></label><input type="range" min="20" max="90" step="5" data-path="deployment.localShare"></div>
             </div>
           </div>
 
@@ -1228,11 +1230,45 @@ function notify(msg) {
   if ($("#catalogStatus")) $("#catalogStatus").textContent = msg;
 }
 
+// 숫자 칸: 빈칸·숫자 아님은 계산에 넣지 않고, min/max 밖은 범위 안으로 맞춘다(입력 중인 칸은 건드리지 않음).
+function readNumberField(el) {
+  const raw = String(el.value ?? "").trim();
+  const n = Number(raw);
+  if (raw === "" || !Number.isFinite(n)) return {ok:false};
+  const min = el.min !== "" ? Number(el.min) : -Infinity, max = el.max !== "" ? Number(el.max) : Infinity;
+  const v = Math.min(max, Math.max(min, n));
+  return {ok:true, value:v, clamped:v !== n, min, max};
+}
+function rangeText(el) {
+  const f = x => Number(x).toLocaleString("ko-KR");
+  return el.min !== "" && el.max !== "" ? `${f(el.min)}~${f(el.max)}` : el.min !== "" ? `${f(el.min)} 이상` : "숫자";
+}
+function markField(el, msg) {
+  let m = el.parentElement && el.parentElement.querySelector(":scope > .field-msg");
+  if (msg) {
+    el.setAttribute("aria-invalid", "true");
+    if (!m && el.parentElement) { m = document.createElement("span"); m.className = "field-msg"; m.setAttribute("role", "alert"); el.after(m); }
+    if (m) m.textContent = msg;
+  } else {
+    el.removeAttribute("aria-invalid");
+    if (m) m.remove();
+  }
+}
+function numberFromField(el) {
+  const r = readNumberField(el);
+  if (!r.ok) { markField(el, `값을 입력하세요 (${rangeText(el)}). 비어 있는 동안은 이전 값으로 계산합니다.`); return null; }
+  markField(el, r.clamped ? `입력 범위는 ${rangeText(el)}입니다. ${r.value.toLocaleString("ko-KR")}(으)로 계산합니다.` : "");
+  return r.value;
+}
+
 function formToState(el) {
   const p = el.dataset.path;
   if (!p) return;
   let v = el.type === "checkbox" ? el.checked : el.value;
-  if (el.type === "number" || el.type === "range" || (el.tagName === "SELECT" && /^(finance\.years|performance\.contextTokens|modelPrefs\.(parameterBillions|quantization)|deployment\.localShare)$/.test(p))) {
+  if (el.type === "number" || el.type === "range") {
+    v = numberFromField(el);
+    if (v === null) return;
+  } else if (el.tagName === "SELECT" && /^(finance\.years|performance\.contextTokens|modelPrefs\.(parameterBillions|quantization)|deployment\.localShare)$/.test(p)) {
     v = Number(v);
   }
   set(state, p, v);
@@ -1244,10 +1280,12 @@ function formToState(el) {
 }
 
 function syncForms() {
+  const active = document.activeElement;
   $$("[data-path]").forEach(el => {
+    if (el === active && (el.type === "number" || el.type === "range")) return; // 입력 중인 칸은 그대로 둔다
     const v = get(state, el.dataset.path);
     if (el.type === "checkbox") el.checked = !!v;
-    else el.value = v;
+    else { el.value = v; if (el.type === "number") markField(el, ""); }
   });
   $$("[data-set]").forEach(el => el.checked = (state.workload[el.dataset.set] || []).includes(el.value));
   $$(".conditional").forEach(el => el.hidden = !state.workload.modalities.includes(el.dataset.modality));
@@ -1262,12 +1300,14 @@ function workload() {
   const r = state.workload.requestsPerUserDay;
   const ragExtra = state.deployment.rag ? num(state.deployment.ragContextTokens, 0, 100000) : 0;
   const effectiveInputPerReq = state.workload.inputTokensPerRequest + ragExtra;
+  const mods = state.workload.modalities;
   return {
     input: u * r * days * effectiveInputPerReq,
     output: u * r * days * state.workload.outputTokensPerRequest,
-    images: state.workload.imagesPerDay * days,
-    audio: state.workload.audioMinutesPerDay * days,
-    video: state.workload.videoMinutesPerDay * days,
+    // 선택한 처리 모달리티만 비용에 넣는다(텍스트만이면 이미지·음성·영상 0).
+    images: mods.includes("image") ? state.workload.imagesPerDay * days : 0,
+    audio: mods.includes("audio") ? state.workload.audioMinutesPerDay * days : 0,
+    video: mods.includes("video") ? state.workload.videoMinutesPerDay * days : 0,
     ragExtra
   };
 }
@@ -1319,6 +1359,20 @@ function eligibleHw(v) {
   return list.sort((a, b) => (a.priceMan || 1e9) - (b.priceMan || 1e9));
 }
 
+// 온프레미스 HW: 권장 VRAM을 담는 후보 중 속도 목표를 만족하는 최저가. 없으면 최저가(저속), 담는 HW가 없으면 가장 큰 HW(VRAM 부족).
+function pickOnpremHw(v) {
+  const fit = eligibleHw(v).filter(h => h.platform !== "cloud");
+  if (fit.length) {
+    const fast = fit.find(h => meetsLatency(estimateTokPerSec(h)));
+    return {hw: fast || fit[0], vramShort: false};
+  }
+  const onprem = hardware.filter(h => h.platform !== "cloud");
+  const samePlatform = onprem.filter(h => state.modelPrefs.platform === "any" || h.platform === state.modelPrefs.platform);
+  const pool = samePlatform.length ? samePlatform : onprem;
+  const hw = pool.reduce((a, b) => (b.vram > a.vram || (b.vram === a.vram && b.priceMan < a.priceMan)) ? b : a, pool[0]);
+  return {hw, vramShort: true};
+}
+
 function apiCandidate() {
   const mods = state.workload.modalities;
   const ctx = state.performance.contextTokens;
@@ -1335,16 +1389,16 @@ function costs() {
 
   // Prompt caching discount (up to 75% off on cached portion of input tokens)
   const cacheRate = num(state.finance.promptCacheHitRate, 0, 90) / 100;
-  const effectiveInPrice = (api?.inPrice || 0.4) * (1 - cacheRate * 0.75);
-  const apiMonthlyWon = ((w.input / 1e6) * effectiveInPrice + (w.output / 1e6) * (api?.outPrice || 2.0)) * fx + (w.images * 0.002 + w.audio * 0.01 + w.video * 0.03) * fx;
+  const effectiveInPrice = (api?.inPrice ?? 0.4) * (1 - cacheRate * 0.75);
+  const apiMonthlyWon = ((w.input / 1e6) * effectiveInPrice + (w.output / 1e6) * (api?.outPrice ?? 2.0)) * fx + (w.images * 0.002 + w.audio * 0.01 + w.video * 0.03) * fx;
   const apiMonthly = (apiMonthlyWon / 10000) * vatMult;
   const apiSetup = 350 * vatMult;
   const apiAnnualOps = 300;
   const apiTco = apiSetup + apiMonthly * months + apiAnnualOps * years;
 
   // Best On-Prem Hardware candidate
-  const hwList = eligibleHw(v).filter(h => h.platform !== "cloud");
-  const hw = hwList[0] || hardware.find(h => h.platform === "nvidia" && h.vram === 141) || hardware[hardware.length - 2];
+  const pick = pickOnpremHw(v);
+  const hw = pick.hw;
   const hwPrice = (state.finance.userHardwareQuoteMan || hw.priceMan) * vatMult;
   const setupBase = (400 + (state.deployment.rag ? 250 : 0) + (state.deployment.finetune ? 350 : 0)) * vatMult;
   const onpremCapex = hwPrice + setupBase;
@@ -1401,7 +1455,7 @@ function costs() {
     onprem, onpremCapex, onpremAnnualOpex, electricity, maintenanceAnnual, laborAnnual, hwPrice, setupBase,
     cloud, cloudCapex, cloudMonthly,
     hybrid, hybridCapex, hybridAnnualOpex,
-    hw, api, tokPerSec, totalTokens, trajectory, breakevenText
+    hw, api, tokPerSec, totalTokens, trajectory, breakevenText, vramShort: pick.vramShort, needVram: v.total
   };
 }
 
@@ -1419,6 +1473,7 @@ const baseScores = {
   hybrid:{cost:68,security:84,quality:88,speed:84,scale:82,ops:50,lockin:72}
 };
 const labels = {api:"상용 API", onprem:"온프레미스 Local", cloud:"클라우드 GPU", hybrid:"하이브리드"};
+const presetLabels = {balanced:"균형형", cost:"비용 우선", security:"보안 우선", performance:"성능 우선", operations:"운영 편의"};
 
 function recommendations() {
   const c = costs();
@@ -1437,10 +1492,11 @@ function recommendations() {
     onprem: "",
     hybrid: ""
   };
-  if (hard && state.deployment.localShare < 90) {
+  if (hard) {
     excluded.hybrid = true;
-    reasons.hybrid = "하이브리드 외부 처리 비율이 보안 조건과 충돌";
+    reasons.hybrid = `요청의 ${100 - state.deployment.localShare}%를 외부 API로 보내므로 보안 조건과 충돌`;
   }
+  if (c.vramShort) reasons.onprem = `권장 VRAM ${c.needVram.toFixed(1)}GB를 담는 단일 HW 없음 (${c.hw.name}로 가정)`;
   const weights = weightPresets[state.modelPrefs.priorityPreset];
   const scores = {};
   const speedOk = meetsLatency(c.tokPerSec);
@@ -1475,11 +1531,11 @@ function renderSide() {
   if ($("#sideVram")) $("#sideVram").textContent = `${v.total.toFixed(1)} GB`;
   if ($("#sideRec")) $("#sideRec").textContent = `${labels[r.recommended]} (${c.tokPerSec} tok/s)`;
   if ($("#sideConfidence")) $("#sideConfidence").textContent = confidence();
-  if ($("#sideWarning")) $("#sideWarning").textContent = r.excluded.api ? "보안 필수조건으로 외부 처리 대안이 제외되었습니다." : "실제 업무 데이터로 PoC 검증이 필요합니다.";
+  if ($("#sideWarning")) $("#sideWarning").textContent = c.vramShort ? `권장 VRAM ${v.total.toFixed(1)}GB를 담는 단일 HW가 카탈로그에 없습니다. 다중 노드·낮은 양자화·작은 모델을 검토하세요.` : r.excluded.api ? "보안 필수조건으로 외부 처리 대안이 제외되었습니다." : "실제 업무 데이터로 PoC 검증이 필요합니다.";
   if ($("#promoRec")) $("#promoRec").textContent = labels[r.recommended];
   if ($("#promoSub")) $("#promoSub").textContent = `권장 VRAM ${v.total.toFixed(1)}GB · 신뢰도 ${confidence()}`;
   if ($("#promoCost")) $("#promoCost").textContent = `${state.finance.years}년 ${man(({api:c.apiTco,onprem:c.onprem,cloud:c.cloud,hybrid:c.hybrid})[r.recommended])}`;
-  if ($("#alertBadge")) $("#alertBadge").textContent = excludedCount + (meetsLatency(c.tokPerSec) ? 0 : 1);
+  if ($("#alertBadge")) $("#alertBadge").textContent = excludedCount + (meetsLatency(c.tokPerSec) ? 0 : 1) + (c.vramShort ? 1 : 0);
 }
 
 function buildLineChartSvg(c) {
@@ -1634,7 +1690,7 @@ function renderResults() {
     return `<tr>
       <td><b>${esc(h.name)}</b><div class="small muted">${esc(h.memoryLabel)} · ${h.ram}GB RAM</div></td>
       <td class="number"><b>${tps} tok/s</b></td>
-      <td class="number">${h.priceMan ? man(state.finance.userHardwareQuoteMan || h.priceMan) : "종량제"}</td>
+      <td class="number">${h.platform === "cloud" ? "종량제" : h === c.hw && state.finance.userHardwareQuoteMan ? `${man(state.finance.userHardwareQuoteMan)}<div class="small muted">사용자 견적</div>` : man(h.priceMan)}</td>
       <td>${badge}</td>
     </tr>`;
   }).join("") || `<tr><td colspan="4" class="muted">조건을 만족하는 HW가 없습니다.</td></tr>`;
@@ -1659,6 +1715,7 @@ function renderResults() {
       : ["사용자 질의", "임베딩·벡터 검색", "재순위화(Rerank)", "Local LLM 응답"];
 
   $("#resultsContent").innerHTML = `
+    ${c.vramShort ? `<div class="notice warning" id="vramShortNotice" role="alert"><b>VRAM 부족:</b> 권장 VRAM ${v.total.toFixed(1)}GB를 담는 단일 온프레미스 HW가 카탈로그에 없습니다. 가장 큰 ${esc(c.hw.name)}(${c.hw.vram}GB)로 비용을 가정했으니 다중 노드 구성, 더 낮은 양자화, 작은 모델을 검토하세요.</div>` : ""}
     <!-- 4 KPI Summary Cards -->
     <section class="kpi-grid">
       <article class="kpi-card">
@@ -1667,7 +1724,7 @@ function renderResults() {
         <div class="kpi-value">${labels[r.recommended]}</div>
         <div class="kpi-delta ${apiDiffPct >= 0 ? "up" : "warn"}">
           <span>${man(recTco)}</span>
-          <span class="kpi-sub">· ${apiDiffPct >= 0 ? `API 대비 ${apiDiffPct.toFixed(1)}% 절감` : `API 대비 +${Math.abs(apiDiffPct).toFixed(1)}%`}</span>
+          <span class="kpi-sub">· ${r.recommended === "api" ? "상용 API가 기준안" : apiDiffPct >= 0 ? `API 대비 ${apiDiffPct.toFixed(1)}% 절감` : `API 대비 +${Math.abs(apiDiffPct).toFixed(1)}%`}</span>
         </div>
       </article>
 
@@ -1685,9 +1742,9 @@ function renderResults() {
         <div class="kpi-icon violet"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/></svg></div>
         <div class="kpi-label">권장 VRAM · 최적 HW</div>
         <div class="kpi-value">${v.total.toFixed(1)} GB</div>
-        <div class="kpi-delta ${speedOk ? "up" : "warn"}">
+        <div class="kpi-delta ${speedOk && !c.vramShort ? "up" : "warn"}">
           <span>${esc(c.hw.name)}</span>
-          <span class="kpi-sub">· ${c.tokPerSec} tok/s</span>
+          <span class="kpi-sub">· ${c.vramShort ? `VRAM 부족 (${c.hw.vram}GB)` : `${c.tokPerSec} tok/s${speedOk ? "" : " · 저속"}`}</span>
         </div>
       </article>
 
@@ -1743,7 +1800,7 @@ function renderResults() {
             <span class="mini-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20V10"/><path d="M18 20V4"/><path d="M6 20v-4"/></svg></span>
             <span>도입 방식별 종합 적합도 점수</span>
           </div>
-          <span class="chip-btn">${state.modelPrefs.priorityPreset}</span>
+          <span class="chip-btn">${presetLabels[state.modelPrefs.priorityPreset] || state.modelPrefs.priorityPreset}</span>
         </div>
         <div class="bar-list">${scoreBars}</div>
         ${Object.values(r.reasons).some(Boolean) ? `<div class="notice warning small" style="margin-top:14px">${Object.entries(r.reasons).filter(([,val]) => val).map(([k, val]) => `<b>${labels[k]}:</b> ${esc(val)}`).join(" · ")}</div>` : ""}
@@ -1879,6 +1936,10 @@ function renderWizard() {
   $("#wizardCard").innerHTML = `<div class="eyebrow">Step ${wizardIndex + 1}</div><h2>${s.title}</h2><p class="muted" style="margin-bottom:16px">${s.desc}</p>${s.render()}`;
   $("#wizardPrev").disabled = wizardIndex === 0;
   $("#wizardNext").textContent = wizardIndex === wizardSteps.length - 1 ? "대시보드 결과 보기" : "다음 단계";
+  renderWizardSummary();
+}
+
+function renderWizardSummary() {
   $("#wizardSummary").textContent = `활성 ${state.organization.activeUsers}명 · 동시 ${state.organization.concurrentUsers}명 · ${state.modelPrefs.parameterBillions}B ${state.modelPrefs.quantization}bit · ${state.security.noExternalTransfer ? "외부전송 금지" : "외부전송 가능"}`;
 }
 
@@ -1914,12 +1975,13 @@ function renderCatalog() {
     </tr>`).join("");
 }
 
-function renderAll() {
+// keepWizard / keepCatalog: 입력 중인 칸이 있는 화면은 다시 그리지 않아 포커스를 지킨다.
+function renderAll(opts = {}) {
   syncForms();
   renderSide();
   renderResults();
-  renderWizard();
-  renderCatalog();
+  if (opts.keepWizard) renderWizardSummary(); else renderWizard();
+  if (!opts.keepCatalog) renderCatalog();
 }
 
 function showView(id) {
@@ -1930,17 +1992,80 @@ function showView(id) {
   window.scrollTo({top: 0, behavior: "smooth"});
 }
 
-function validateProject(x) {
-  if (!x || typeof x !== "object") throw new Error("지원하지 않는 프로젝트 형식입니다.");
-  const clean = structuredClone(defaults);
-  ["workload","organization","performance","security","deployment","finance","modelPrefs"].forEach(k => {
-    if (x[k] && typeof x[k] === "object") {
-      Object.keys(clean[k]).forEach(p => {
-        if (p in x[k] && typeof x[k][p] === typeof clean[k][p]) clean[k][p] = x[k][p];
-      });
+// 화면 컨트롤(select 보기, number min/max, 체크박스 값)에서 허용 범위를 읽는다.
+function controlRules() {
+  const rules = {};
+  $$("[data-path]").forEach(el => {
+    const r = rules[el.dataset.path] ||= {};
+    if (el.tagName === "SELECT") r.options = [...el.options].map(o => o.value);
+    else if (el.type === "number" || el.type === "range") {
+      if (el.min !== "") r.min = Math.max(r.min ?? -Infinity, Number(el.min));
+      if (el.max !== "") r.max = Math.min(r.max ?? Infinity, Number(el.max));
     }
   });
+  $$("[data-set]").forEach(el => { (rules[`workload.${el.dataset.set}`] ||= {values: []}).values.push(el.value); });
+  return rules;
+}
+
+let lastFixCount = 0;
+function validateProject(x) {
+  if (!x || typeof x !== "object" || Array.isArray(x)) throw new Error("지원하지 않는 프로젝트 형식입니다.");
+  const clean = structuredClone(defaults);
+  const rules = controlRules();
+  let fixed = 0;
+  ["workload","organization","performance","security","deployment","finance","modelPrefs"].forEach(k => {
+    if (!x[k] || typeof x[k] !== "object") return;
+    Object.keys(clean[k]).forEach(p => {
+      if (!(p in x[k])) return;
+      let v = x[k][p];
+      const def = clean[k][p], rule = rules[`${k}.${p}`] || {};
+      if (Array.isArray(def)) {
+        if (!Array.isArray(v)) { fixed++; return; }
+        const ok = [...new Set(v.filter(e => typeof e === "string" && (!rule.values || rule.values.includes(e))))];
+        if (ok.length !== v.length) fixed++;
+        if (!ok.length && k === "workload" && p === "modalities") { fixed++; return; }
+        clean[k][p] = ok;
+        return;
+      }
+      if (typeof v !== typeof def || (typeof v === "number" && !Number.isFinite(v))) { fixed++; return; }
+      if (rule.options && !rule.options.includes(String(v))) { fixed++; return; }
+      if (typeof v === "number" && (rule.min !== undefined || rule.max !== undefined)) {
+        const c = Math.min(rule.max ?? Infinity, Math.max(rule.min ?? -Infinity, v));
+        if (c !== v) { fixed++; v = c; }
+      }
+      clean[k][p] = v;
+    });
+  });
+  lastFixCount = fixed;
   return clean;
+}
+
+// 카탈로그 파일: 행마다 형식을 확인하고, 문제가 있으면 행 번호와 함께 거부한다.
+function validateCatalog(x) {
+  if (!x || !Array.isArray(x.models) || !Array.isArray(x.hardware)) throw new Error("카탈로그 형식이 올바르지 않습니다. models·hardware 배열이 필요합니다.");
+  const str = (v, n = 160) => String(v ?? "").slice(0, n);
+  const okNum = (v, min = 0) => typeof v === "number" && Number.isFinite(v) && v >= min;
+  const platforms = ["cpu","nvidia","amd","apple","cloud"];
+  const hw = x.hardware.map((h, i) => {
+    const row = `HW ${i + 1}번째 행`;
+    if (!h || typeof h !== "object" || !str(h.name).trim()) throw new Error(`${row}: 이름(name)이 없습니다.`);
+    if (!platforms.includes(h.platform)) throw new Error(`${row}(${str(h.name, 40)}): platform은 ${platforms.join("/")} 중 하나여야 합니다.`);
+    for (const k of ["vram","power","priceMan","ram"]) if (!okNum(h[k])) throw new Error(`${row}(${str(h.name, 40)}): ${k}는 0 이상 숫자여야 합니다.`);
+    if (!okNum(h.factor) || h.factor <= 0) throw new Error(`${row}(${str(h.name, 40)}): factor는 0보다 큰 숫자여야 합니다.`);
+    return {platform:h.platform, name:str(h.name), vram:h.vram, memoryLabel:str(h.memoryLabel), power:h.power, ram:h.ram, priceMan:h.priceMan, fit:str(h.fit), factor:h.factor, source:str(h.source), verifiedAt:str(h.verifiedAt, 20)};
+  });
+  const ms = x.models.map((m, i) => {
+    const row = `모델 ${i + 1}번째 행`;
+    if (!m || typeof m !== "object" || !str(m.name).trim() || !str(m.id).trim()) throw new Error(`${row}: id·name이 없습니다.`);
+    if (!["api","local"].includes(m.kind)) throw new Error(`${row}(${str(m.name, 40)}): kind는 api 또는 local이어야 합니다.`);
+    if (!Array.isArray(m.mods) || !m.mods.length || m.mods.some(v => typeof v !== "string")) throw new Error(`${row}(${str(m.name, 40)}): mods는 문자열 배열이어야 합니다.`);
+    for (const k of ["params","inPrice","outPrice"]) if (!okNum(m[k])) throw new Error(`${row}(${str(m.name, 40)}): ${k}는 0 이상 숫자여야 합니다.`);
+    if (!okNum(m.context) || m.context <= 0) throw new Error(`${row}(${str(m.name, 40)}): context는 0보다 큰 숫자여야 합니다.`);
+    return {kind:m.kind, id:str(m.id), name:str(m.name), params:m.params, mods:m.mods.map(v => str(v, 20)), context:m.context, inPrice:m.inPrice, outPrice:m.outPrice, license:str(m.license), commercial:str(m.commercial, 40), verifiedAt:str(m.verifiedAt, 20), source:str(m.source, 300)};
+  });
+  if (!hw.some(h => h.platform !== "cloud")) throw new Error("온프레미스 HW(cloud 외)가 최소 1개 필요합니다.");
+  if (!ms.some(m => m.kind === "api")) throw new Error("API 모델이 최소 1개 필요합니다.");
+  return {models: ms, hardware: hw};
 }
 
 function download(name, text, type) {
@@ -2016,17 +2141,32 @@ document.addEventListener("input", e => {
   }
   if (el.dataset.wpath) {
     let v = el.type === "checkbox" ? el.checked : el.value;
-    if (el.type === "number" || /contextTokens/.test(el.dataset.wpath)) v = Number(v);
+    if (el.type === "number") { v = numberFromField(el); if (v === null) return; }
+    else if (/contextTokens/.test(el.dataset.wpath)) v = Number(v);
     set(state, el.dataset.wpath, v);
-    renderAll();
+    renderAll({keepWizard: true});
   }
   if (el.dataset.wset) {
     const a = state.workload[el.dataset.wset];
     el.checked ? (a.includes(el.value) || a.push(el.value)) : a.splice(a.indexOf(el.value), 1);
-    renderAll();
+    renderAll({keepWizard: true});
   }
-  if (el.dataset.model) { models[Number(el.dataset.model)][el.dataset.key] = num(el.value); renderResults(); }
-  if (el.dataset.hw) { hardware[Number(el.dataset.hw)][el.dataset.key] = num(el.value); renderAll(); }
+  if (el.dataset.model || el.dataset.hw) {
+    const v = numberFromField(el);
+    if (v === null) return;
+    (el.dataset.model ? models[Number(el.dataset.model)] : hardware[Number(el.dataset.hw)])[el.dataset.key] = v;
+    renderAll({keepCatalog: true});
+  }
+});
+
+// 칸을 벗어나면(입력 확정) 계산에 쓴 값을 칸에 다시 보여 준다.
+document.addEventListener("change", e => {
+  const el = e.target;
+  if (el.type !== "number") return;
+  if (el.dataset.path) { el.value = get(state, el.dataset.path); markField(el, ""); }
+  else if (el.dataset.wpath) { el.value = get(state, el.dataset.wpath); markField(el, ""); }
+  else if (el.dataset.model) { el.value = models[Number(el.dataset.model)][el.dataset.key]; markField(el, ""); }
+  else if (el.dataset.hw) { el.value = hardware[Number(el.dataset.hw)][el.dataset.key]; markField(el, ""); }
 });
 
 document.addEventListener("click", e => {
@@ -2066,11 +2206,11 @@ $("#fileInput").addEventListener("change", async e => {
     if (pendingImport === "project") {
       state = validateProject(x);
       renderAll();
-      notify("프로젝트를 불러왔습니다.");
+      notify(lastFixCount ? `프로젝트를 불러왔습니다. 허용 범위를 벗어난 값 ${lastFixCount}개는 기본값이나 범위 안 값으로 바꿨습니다.` : "프로젝트를 불러왔습니다.");
     } else {
-      if (!Array.isArray(x.models) || !Array.isArray(x.hardware)) throw new Error("카탈로그 형식이 올바르지 않습니다.");
-      models = x.models;
-      hardware = x.hardware;
+      const cat = validateCatalog(x);
+      models = cat.models;
+      hardware = cat.hardware;
       renderAll();
       notify("카탈로그를 불러왔습니다.");
     }
