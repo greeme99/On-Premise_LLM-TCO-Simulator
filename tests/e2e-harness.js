@@ -496,6 +496,24 @@ function rec(id, kind, title, expected, actual, pass, opts = {}) {
     `처음 위치 top ${top0}% → ${tip0.dataset.place}, 0개월 ${tL}, ${lastIdx}개월 ${tR}`,
     (top0 < 45 ? tip0.dataset.place === 'below' : tip0.dataset.place === 'above') && /^translate\(0%/.test(tL) && /^translate\(-100%/.test(tR), { screen: '대시보드 > 누적 TCO 추이' });
 
+  w = boot();
+  const cp0 = snap(w).c.cloudPlan, cm0 = snap(w).c.cloudMonthly;
+  nav(w, 'quickView');
+  type(w, '#concurrentUsers', 40, true);
+  S = snap(w);
+  rec('B-15', '경계', '클라우드 GPU 대수: 동시 사용자 6→40명', '기본 1대 → 속도 목표(18 tok/s)를 맞추려 2대, 월 GPU 비용 2배, 비교표에 "2대"',
+    `기본 ${cp0.n}대(${cp0.tokPerSec} tok/s) → ${S.c.cloudPlan.n}대(${S.c.cloudPlan.tokPerSec} tok/s, ${S.c.cloudPlan.reason}), 월 ${cm0.toFixed(1)}→${S.c.cloudMonthly.toFixed(1)}만원, 표 "${txt(w, '#resultsContent .row-tables tbody tr:nth-child(3) .small')}"`,
+    cp0.n === 1 && S.c.cloudPlan.n === 2 && S.c.cloudPlan.reason === '속도 목표' && near(S.c.cloudMonthly, cm0 * 2) && txt(w, '#resultsContent .row-tables').includes('2대'), { screen: '대시보드 > TCO 비교표' });
+
+  w = boot();
+  w.eval(`state = validateProject(deepMerge(structuredClone(defaults), {organization:{employees:3000, activeUsers:1500, concurrentUsers:40}, workload:{requestsPerUserDay:40}, modelPrefs:{parameterBillions:32, architecture:"moe"}})); renderAll();`);
+  const cpT = snap(w).c.cloudPlan;
+  w.eval(`state = validateProject(deepMerge(structuredClone(defaults), {modelPrefs:{parameterBillions:400, quantization:16}})); renderAll();`);
+  const cpV = snap(w).c.cloudPlan;
+  rec('B-16', '경계', '클라우드 GPU 대수: 월 토큰량·VRAM 기준', '월 출력 토큰 3억8천만 개(PB1-05) → 2대, 400B·16bit(1,333.6GB) → VRAM만으로 10대 이상(1대 3 tok/s라 속도 목표 미달 표시, 속도 때문에 32대까지 늘리지 않음)',
+    `PB1-05 ${cpT.n}대(${cpT.reason}), 400B ${cpV.n}대(${cpV.reason})`,
+    cpT.n === 2 && cpT.reason === '월 출력 토큰' && cpV.n >= 10 && cpV.n < 32 && /미달/.test(cpV.reason), { screen: '대시보드 > TCO 비교표' });
+
   // ───────── 플레이북·사용설명서 ─────────
   const VIEW_IDS = () => $$(w, '.view').map(v => v.id);
   w = boot();
